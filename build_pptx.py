@@ -42,6 +42,7 @@ CHART_S4_WF = r"d:\Swiggy\charts\chart_s4_waterfall.png"
 CHART_S4_CL = r"d:\Swiggy\charts\chart_s4_cliff.png"
 CHART_S6 = r"d:\Swiggy\charts\chart_s6_spend_cf.png"
 CHART_S7 = r"d:\Swiggy\charts\chart_s7_intent_barriers.png"
+CHART_GS = r"d:\Swiggy\charts\chart_guesstimate_iitgn.png"
 
 # Create Widescreen 16:9 presentation (33.87 × 19.05 cm)
 prs = Presentation()
@@ -211,7 +212,7 @@ def add_scene_actors(slide, orb_pos, orb_d, orb_op, stripe_x, stripe_w, dot_pos,
         x, y, w = plate_spec
         add_pic(slide, "!!actor-plate", HERO_IMG, x, y, w=w, alt="Upgraded hostel mess thali with Paneer Butter Masala")
 
-TOTAL = 8
+TOTAL = 9
 
 # ==========================================================================
 # SLIDE 1 — Campus Insight (Hero + Title + 45/53 + A+B+C Chart)
@@ -453,7 +454,56 @@ add_footer(s5, 5, TOTAL, "Slide 5 of 5 (Core Pitch — Export Slides 1–5 for P
 add_notes(s5, "Be crystal clear: this is an ask to run an 8-dinner test, not claiming the trial pays for software development. If students do not return without discounts or contribution depends on subsidies, we stop. End on the same plate from Slide 1, now upgraded.")
 
 # ==========================================================================
-# SLIDE 6 — Data Appendix: Actual Spend & Counterfactual Displacement (N=53)
+# SLIDE 6 — IIT Gandhinagar Profit Guesstimate (3,200 Students)
+# ==========================================================================
+sg = prs.slides.add_slide(BLANK)
+set_bg(sg, WARM_BG)
+add_morph_transition(sg, "med")
+add_scene_actors(sg, orb_pos=(26.0, -2.5), orb_d=14.0, orb_op=11, stripe_x=0.0, stripe_w=33.87, dot_pos=(1.5, 16.0),
+                 plate_spec=(36.0, 10.7, 10.8))
+
+add_pill(sg, "#s6g-kicker", 1.35, 1.15, 8.8, 0.72, "GUESSTIMATE  ·  3,200 IIT GANDHINAGAR STUDENTS", SOFT_OR, ORANGE, size=8.8)
+add_text(sg, "#s6g-title", 1.35, 2.0, 31.2, 1.25, "Profit pool for Swiggy & partner restaurants.", size=29, color=CHARCOAL, bold=True)
+
+# Top Bottom-Up Funnel (4 cards)
+funnel = [
+    ("CAMPUS BASE", "3,200", "Residential students", WHITE, CHARCOAL),
+    ("SURVEY Q3 (OCCASION)", "84.9%", "~2,717 students / wk", WHITE, ORANGE),
+    ("SURVEY Q6 (LIKELY 4–5)", "34.0%", "~923 interested", WHITE, GREEN),
+    ("BASE CASE (20% / NIGHT)", "185 / night", "4 trips · ₹2.62L GMV/mo", CHARCOAL, AMBER),
+]
+for i, (fl, fv, fs, bgc, col) in enumerate(funnel):
+    fx = 1.35 + i * 7.98
+    add_rect(sg, f"#s6g-f-{i}", fx, 3.55, 7.25, 2.35, fill_color=bgc, border_color=(CHARCOAL if i == 3 else BORDER), rounded=True)
+    add_text(sg, f"#s6g-fl-{i}", fx + 0.35, 3.82, 6.55, 0.48, fl, size=8.2, color=(AMBER if i == 3 else MUTED), bold=True)
+    add_text(sg, f"#s6g-fv-{i}", fx + 0.35, 4.3, 6.55, 0.9, fv, size=22, color=(WHITE if i == 3 else col), bold=True)
+    add_text(sg, f"#s6g-fs-{i}", fx + 0.35, 5.22, 6.55, 0.48, fs, size=9.2, color=(RGBColor(0xCB, 0xD0, 0xDE) if i == 3 else MUTED))
+    if i < 3:
+        add_text(sg, f"#s6g-fa-{i}", fx + 7.28, 4.3, 0.65, 0.7, "×" if i < 2 else "→", size=19, color=ORANGE, bold=True, align=PP_ALIGN.CENTER)
+
+# Left profit cards
+add_rect(sg, "#s6g-rest", 1.35, 6.45, 13.0, 4.0, fill_color=CHARCOAL, rounded=True)
+add_text(sg, "#s6g-rh", 1.8, 6.75, 12.1, 0.55, "RESTAURANT NET PROFIT (BASE · 185/NIGHT)", size=9, color=AMBER, bold=True)
+add_text(sg, "#s6g-rv", 1.8, 7.35, 12.1, 1.3, "₹53,280 / mo", size=34, color=WHITE, bold=True)
+add_text(sg, "#s6g-rs", 1.8, 8.75, 12.1, 1.2, "₹5.33 L / academic year (10 mos × 24 nights)\nAssumes est. ₹12/portion profit (₹47 payout − ₹35 cost).", size=10.2, color=RGBColor(0xD3, 0xD7, 0xE2), line_spacing=1.28)
+
+add_rect(sg, "#s6g-sw", 1.35, 10.95, 13.0, 4.0, fill_color=ORANGE, rounded=True)
+add_text(sg, "#s6g-sh", 1.8, 11.25, 12.1, 0.55, "SWIGGY CONTRIBUTION (BASE · PRE-DISP.)", size=9, color=SOFT_OR, bold=True)
+add_text(sg, "#s6g-sv", 1.8, 11.85, 12.1, 1.3, "₹19,800 / mo", size=34, color=WHITE, bold=True)
+add_text(sg, "#s6g-ss", 1.8, 13.25, 12.1, 1.2, "Post 20.8% displacement: +₹1,560 / mo\nAt ₹43 bulk payout (100+): ₹37,560 / mo pre-disp.!", size=10.2, color=WHITE, line_spacing=1.28)
+
+add_rect(sg, "#s6g-note", 1.35, 15.35, 13.0, 1.9, fill_color=WHITE, border_color=BORDER, rounded=True)
+add_text(sg, "#s6g-nt", 1.75, 15.65, 12.2, 1.3, "Conservative (92/nt): Rest ₹26.5K · Swiggy ₹8.4K pre (−₹768 post)\nBull (277/nt): Rest ₹79.8K · Swiggy ₹35.4K pre (+₹8.0K post)", size=9.2, color=SLATE, line_spacing=1.35)
+
+# Right Chart
+add_rect(sg, "#s6g-ch-bg", 14.95, 6.45, 17.6, 10.8, fill_color=WHITE, border_color=BORDER, rounded=True)
+add_pic(sg, "#s6g-ch", CHART_GS, 15.3, 6.9, w=16.9, alt="IIT Gandhinagar monthly profit pool comparison chart")
+
+add_footer(sg, 6, TOTAL, "Guesstimate (1 Campus = IITGN 382355) · 24 active mess nights/mo, 10-month academic year. Illustrative assumptions — not Swiggy actuals.")
+add_notes(sg, "Anchored to 3,200 IIT Gandhinagar students x 84.9% occasion (Q3) x 34.0% likely (Q6) = ~923 interested students. Base case (20% active/night = 185 orders): Restaurant earns ~₹53.3K/mo (₹5.33L/acad yr) at est. ₹12/portion profit; Swiggy earns ₹19.8K/mo pre-disp (+₹1.6K post-disp), jumping to ₹37.6K/mo pre-disp with ₹43 bulk payout (QT-101).")
+
+# ==========================================================================
+# SLIDE 7 — Data Appendix: Actual Spend & Counterfactual Displacement (N=53)
 # ==========================================================================
 s6 = prs.slides.add_slide(BLANK)
 set_bg(s6, WHITE)
@@ -480,7 +530,7 @@ for i, (kl, kv, ks) in enumerate(kpis6):
 add_rect(s6, "#s6-ch-bg", 1.35, 6.55, 31.2, 10.65, fill_color=WHITE, border_color=BORDER, rounded=True)
 add_pic(s6, "#s6-ch", CHART_S6, 1.75, 6.85, w=30.4, alt="Spend distribution histogram and counterfactual displacement chart")
 
-add_footer(s6, 6, TOTAL, "Appendix Slide 6  ·  Raw strings cleaned in survey_clean.csv (e.g. '150-200' → ₹175 midpoint; '200-250' → ₹225; 'Not applicable' → blank).")
+add_footer(s6, 7, TOTAL, "Appendix Slide 7  ·  Raw strings cleaned in survey_clean.csv (e.g. '150-200' → ₹175 midpoint; '200-250' → ₹225; 'Not applicable' → blank).")
 add_notes(s6, "All messy Google Form strings were parsed honestly into survey_clean.csv. Range answers like '150-200' use midpoint ₹175. Median spend is ₹82.5 across 50 valid buyers. 79.2% of counterfactual answers are incremental to Swiggy (mess food, canteen, skipped/snacks), while 20.8% (11/53) represent potential Swiggy/Zomato displacement.")
 
 # ==========================================================================
@@ -510,7 +560,7 @@ for i, (ah, am, ad) in enumerate(acts):
     add_text(s7, f"#s7-am-{i}", ax + 0.4, 15.05, 9.1, 0.65, am, size=12.5, color=(WHITE if i == 0 else CHARCOAL), bold=True)
     add_text(s7, f"#s7-ad-{i}", ax + 0.4, 15.75, 9.1, 1.4, ad, size=10.5, color=(RGBColor(0xD3, 0xD7, 0xE2) if i == 0 else SLATE), line_spacing=1.24)
 
-add_footer(s7, 7, TOTAL, "Appendix Slide 7  ·  17 (cutoff) + 15 (pickup walk/timing) = 32 of 53 responses (60.4%) — both directly solvable before scaling.")
+add_footer(s7, 8, TOTAL, "Appendix Slide 8  ·  17 (cutoff) + 15 (pickup walk/timing) = 32 of 53 responses (60.4%) — both directly solvable before scaling.")
 add_notes(s7, "Top-2 box pre-book intent (score 4-5) is 34.0% (18/53; mean 2.64/5). Crucially, the top two objections — 3 PM cutoff (32%) and walking to pickup at 8 PM (28%) — represent 60% of all barriers and are operational fixes we can test directly in the pilot.")
 
 # ==========================================================================
@@ -559,7 +609,7 @@ for i, ftxt in enumerate(feats):
 add_pill(s8, "#s8-note-pill", 18.5, 13.7, 13.55, 1.0, "Open in PowerPoint 365 / Keynote for Morph motion!", SOFT_OR, ORANGE, size=10.2)
 add_text(s8, "#s8-dl", 18.5, 14.95, 13.5, 1.1, "Companion files in d:\\Swiggy:\nsurvey_clean.csv  ·  survey_stats.json  ·  charts/*.png", size=9.8, color=MUTED, align=PP_ALIGN.CENTER)
 
-add_footer(s8, 8, TOTAL, "Appendix Slide 8  ·  Food for Thought 2.0 working deck · Slides 1–5 are the core 5-slide submission.", dark=True)
+add_footer(s8, 9, TOTAL, "Appendix Slide 9  ·  Food for Thought 2.0 working deck · Slides 1–5 core + Slide 6 IITGN Guesstimate.", dark=True)
 add_notes(s8, "Explain data cleaning honesty and point judges to the live IIT Gandhinagar (382355) Campus Kitchen prototype. Highlight the WTP anomaly split (₹72 among likely buyers vs ₹170 among unlikely buyers) — judges respect critical analysis over inflated numbers. Note: open in PowerPoint 365 / PowerPoint Online / Keynote / WPS to enjoy the Morph transitions.")
 
 OUT_PPTX = r"d:\Swiggy\Swiggy_Campus_Kitchen_Pitch.pptx"
