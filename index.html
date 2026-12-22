@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Swiggy Campus Kitchen — Keep the Mess. Upgrade the Meal.</title>
+  <meta name="description" content="Pre-book one fresh 150 g restaurant side to upgrade tonight's hostel mess dinner. Fixed student pricing, shared campus pickup at 8 PM, zero group coordination." />
+  <meta name="theme-color" content="#FF5200" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23FF5200'/%3E%3Cpath d='M32 13c-9.4 0-17 7.6-17 17 0 11.4 14.5 20.6 16.2 21.6a1.6 1.6 0 0 0 1.6 0C34.5 50.6 49 41.4 49 30c0-9.4-7.6-17-17-17zm0 24a7 7 0 1 1 0-14 7 7 0 0 1 0 14z' fill='%23fff'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <!-- Top Announcement Strip -->
+  <div class="announce-bar" id="announceBar">
+    <div class="container announce-inner">
+      <div class="announce-left">
+        <span class="pulse-dot"></span>
+        <span><strong>Tonight's Batch Live:</strong> Reserve your side before <strong id="topCutoffText">3:00 PM</strong> · Shared pickup at <strong id="topPickupText">8:00 PM</strong></span>
+      </div>
+      <div class="announce-right">
+        <span class="announce-countdown" id="cutoffCountdown">Cutoff in 02:14:38</span>
+        <span class="demo-chip" title="Prototype demo using local browser storage — no real payment is processed.">DEMO MODE</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sticky Primary Navigation -->
+  <header class="site-header" id="siteHeader">
+    <div class="container header-inner">
+      <a href="#top" class="brand" id="brandLogo">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="26" height="26" fill="none">
+            <path d="M20 4C11.716 4 5 10.716 5 19c0 10.35 12.66 16.53 14.37 17.34a1.45 1.45 0 0 0 1.26 0C22.34 35.53 35 29.35 35 19c0-8.284-6.716-15-15-15z" fill="#FFFFFF"/>
+            <path d="M20 12c-3.866 0-7 2.86-7 6.39 0 2.08 1.28 3.63 3.45 3.63h4.1c1.1 0 1.8.65 1.8 1.56 0 1.1-.95 1.92-2.35 1.92H15.5a1.5 1.5 0 0 0 0 3H20c3.05 0 5.35-2.06 5.35-4.92 0-2.55-1.95-4.36-4.8-4.36h-4.1c-.46 0-.45-.45-.45-.83 0-1.9 1.78-3.39 4-3.39h4.5a1.5 1.5 0 1 0 0-3H20z" fill="#FF5200"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">Swiggy <span class="brand-accent">Campus</span></span>
+          <span class="brand-sub">MESS++ KITCHEN</span>
+        </span>
+      </a>
+
+      <!-- Pickup Location Selector -->
+      <button class="location-pill" id="locationPill" type="button" title="Select pickup point">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        <div class="location-copy">
+          <span class="location-label">PICKUP POINT</span>
+          <span class="location-value" id="selectedPickupName">Hostel Block A Gate</span>
+        </div>
+        <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+
+      <!-- Desktop Nav Links -->
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <a href="#menuSection" class="nav-link active" data-nav="customer">Menu</a>
+        <a href="#howItWorks" class="nav-link" data-nav="how">How it Works</a>
+        <button class="nav-link nav-btn-link" type="button" id="trackOrderNavBtn">Track / Collect</button>
+        <button class="nav-link nav-btn-link" type="button" id="openPortalBtn" data-portal-btn="partner">Partner Portal</button>
+      </nav>
+
+      <!-- Header Right Actions -->
+      <div class="header-actions">
+        <button class="btn-auth" id="authTriggerBtn" type="button">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span id="authBtnLabel">Sign In</span>
+        </button>
+
+        <button class="btn-cart" id="cartTriggerBtn" type="button" aria-label="Open Cart">
+          <span class="cart-icon-wrap">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+            <span class="cart-count" id="cartCountBadge">0</span>
+          </span>
+          <span class="cart-label" id="cartTotalLabel">Cart</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Signed-In Role Banner (shown when Restaurant or Admin is logged in) -->
+  <div class="role-banner hidden" id="roleBanner">
+    <div class="container role-banner-inner">
+      <div class="role-banner-left">
+        <span class="role-badge" id="roleBannerBadge">ADMIN</span>
+        <span id="roleBannerText">Signed in as Campus Kitchen Admin</span>
+      </div>
+      <div class="role-banner-actions">
+        <button class="btn-pill-white" id="roleSwitchViewBtn" type="button">Open Dashboard</button>
+        <button class="btn-pill-outline-white" id="roleSignOutBtn" type="button">Sign Out</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN CUSTOMER VIEW -->
+  <main id="customerView">
+    <!-- Hero Section -->
+    <section class="hero" id="top">
+      <div class="hero-bg-glow" aria-hidden="true"></div>
+      <div class="container hero-grid">
+        <div class="hero-content">
+          <div class="hero-eyebrow">
+            <span class="eyebrow-dot"></span>
+            <span>TONIGHT AT THE MESS · SHARED 8:00 PM DROP</span>
+          </div>
+          <h1 class="hero-title">
+            Keep the mess.<br />
+            <span class="text-orange">Upgrade</span> the meal.
+          </h1>
+          <p class="hero-subtitle">
+            Already paid for rice, roti &amp; dal? Don't spend ₹189 on a second full dinner just to skip tonight's sabzi. Reserve one hot 150 g restaurant side for <strong>₹39–₹59</strong>.
+          </p>
+
+          <!-- Tonight's Verified Mess Menu Strip -->
+          <div class="mess-strip" id="messStrip">
+            <div class="mess-strip-header">
+              <span class="mess-strip-label">
+                <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                VERIFIED MESS DINNER · <span id="messDateLabel">TONIGHT</span>
+              </span>
+              <span class="mess-keep-badge">Keep base · Replace 1 dish</span>
+            </div>
+            <div class="mess-chips" id="heroMessChips"></div>
+          </div>
+
+          <div class="hero-cta-row">
+            <a href="#menuSection" class="btn-primary btn-lg">
+              <span>Browse Tonight's Sides</span>
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </a>
+            <button class="btn-secondary btn-lg" id="heroTrackBtn" type="button">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+              <span>My Pickup Ticket</span>
+            </button>
+          </div>
+
+          <div class="trust-row">
+            <div class="trust-item">
+              <span class="trust-icon">
+                <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              </span>
+              <span><strong>Zero risk:</strong> Auto-cancelled &amp; reversed if batch min missed</span>
+            </div>
+            <div class="trust-item">
+              <span class="trust-icon">
+                <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              </span>
+              <span><strong>Fixed price:</strong> No surge fees, no group chat</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-visual">
+          <div class="hero-photo-frame">
+            <img src="assets/hero-plate.jpg" alt="Hostel mess thali upgraded with hot creamy Paneer Butter Masala" class="hero-img" />
+            <div class="hero-photo-gradient"></div>
+
+            <!-- Floating Price Badge -->
+            <div class="float-card float-top-right">
+              <div class="veg-mark" aria-label="Vegetarian"><span></span></div>
+              <div>
+                <div class="float-kicker">MOST LOVED</div>
+                <div class="float-title">Paneer Butter Masala</div>
+                <div class="float-price">₹59 <span class="strike-light">₹189 meal</span></div>
+              </div>
+            </div>
+
+            <!-- Floating Live Batch Progress Card -->
+            <div class="float-card float-bottom-left">
+              <div class="float-batch-head">
+                <span class="live-pill"><span class="live-dot"></span> TONIGHT'S BATCH</span>
+                <strong id="heroBatchCount">48 / 60</strong>
+              </div>
+              <div class="batch-progress-track">
+                <div class="batch-progress-fill" id="heroBatchBar" style="width: 80%;"></div>
+                <div class="batch-min-marker" style="left: 56.6%;" title="Minimum 34 portions"></div>
+              </div>
+              <div class="float-batch-meta">
+                <span class="text-success" id="heroBatchStatus">✓ Minimum met — cooking guaranteed</span>
+                <span id="heroSpotsLeft">12 spots left</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Batch Economics Transparency Ribbon -->
+    <section class="stats-ribbon">
+      <div class="container stats-grid">
+        <div class="stat-pill">
+          <div class="stat-value" id="ribbonPortions">48</div>
+          <div class="stat-label">Portions reserved tonight</div>
+        </div>
+        <div class="stat-pill">
+          <div class="stat-value">₹130</div>
+          <div class="stat-label">Avg saved vs full delivery</div>
+        </div>
+        <div class="stat-pill">
+          <div class="stat-value">3:00 PM</div>
+          <div class="stat-label">Order lock · 1 shared batch</div>
+        </div>
+        <div class="stat-pill">
+          <div class="stat-value">8:00 PM</div>
+          <div class="stat-label">Scan code · Pickup in 15 sec</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Reorder Quick Strip (Visible when user has past orders) -->
+    <section class="reorder-section hidden" id="reorderSection">
+      <div class="container">
+        <div class="reorder-card">
+          <div class="reorder-info">
+            <span class="reorder-tag">QUICK REORDER</span>
+            <strong id="reorderTitle">Your last side: Paneer Butter Masala (150 g)</strong>
+            <span class="muted" id="reorderMeta">Collected from Hostel Block A Gate · ₹59</span>
+          </div>
+          <button class="btn-primary btn-sm" id="reorderBtn" type="button">+ Reorder for Tonight</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Menu Section -->
+    <section class="menu-section" id="menuSection">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="section-kicker">TONIGHT'S APPROVED KITCHEN · <span id="activeKitchenName">SpiceCraft Kitchen</span></div>
+            <h2 class="section-title">What would make tonight's dinner worth eating?</h2>
+          </div>
+          <div class="search-wrap">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="search" id="menuSearchInput" placeholder="Search paneer, dal, chole..." aria-label="Search dishes" />
+          </div>
+        </div>
+
+        <!-- Sticky-ish Filter Toolbar -->
+        <div class="filter-bar">
+          <div class="filter-chips" id="filterChips" role="tablist" aria-label="Menu categories">
+            <button class="chip active" data-filter="all" type="button">All Sides</button>
+            <button class="chip" data-filter="bestseller" type="button">Bestsellers</button>
+            <button class="chip" data-filter="protein" type="button">High Protein</button>
+            <button class="chip" data-filter="under49" type="button">Under ₹49</button>
+            <button class="chip" data-filter="combo" type="button">Combos &amp; Extras</button>
+          </div>
+          <div class="sort-wrap">
+            <label for="menuSortSelect" class="sr-only">Sort dishes</label>
+            <select id="menuSortSelect" class="sort-select">
+              <option value="popular">Sort: Popular</option>
+              <option value="price-asc">Price: Low to High</option>
+              <option value="price-desc">Price: High to Low</option>
+              <option value="rating">Top Rated</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Dish Grid -->
+        <div class="menu-grid" id="menuGrid"></div>
+        <div class="empty-state hidden" id="menuEmptyState">
+          <p>No dishes match that filter or search. Try clearing your filters.</p>
+          <button class="btn-secondary btn-sm" id="resetFilterBtn" type="button">Show All Sides</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- How It Works (4 Connected Stages) -->
+    <section class="how-section" id="howItWorks">
+      <div class="container">
+        <div class="section-head center-head">
+          <div>
+            <div class="section-kicker">60 INDIVIDUAL CHOICES → 1 KITCHEN BATCH</div>
+            <h2 class="section-title">Built for hostels, not group chats</h2>
+            <p class="section-desc">No collecting UPI screenshots. No minimum-order arguments. Every confirmed side gets a single-use pickup code.</p>
+          </div>
+        </div>
+
+        <div class="steps-grid">
+          <div class="step-card">
+            <div class="step-top">
+              <span class="step-num">01</span>
+              <span class="step-time">NIGHT BEFORE</span>
+            </div>
+            <h3>Menu verified &amp; quoted</h3>
+            <p>We verify tonight's hostel mess menu and lock written bulk quotes from approved local kitchens.</p>
+            <span class="step-badge badge-live">LIVE VERIFICATION</span>
+          </div>
+          <div class="step-card">
+            <div class="step-top">
+              <span class="step-num">02</span>
+              <span class="step-time">11 AM – 3 PM</span>
+            </div>
+            <h3>Reserve individually</h3>
+            <p>Pick your side at a fixed posted price. Status stays <em>Reserved</em> until the batch hits its minimum.</p>
+            <span class="step-badge badge-demo">NO SURGE FEES</span>
+          </div>
+          <div class="step-card">
+            <div class="step-top">
+              <span class="step-num">03</span>
+              <span class="step-time">3:00 PM CUTOFF</span>
+            </div>
+            <h3>Confirm or auto-cancel</h3>
+            <p>Minimum met → kitchen cooks exact count. Minimum missed → item cancelled &amp; payment reversed.</p>
+            <span class="step-badge badge-safe">ZERO-RISK RULE</span>
+          </div>
+          <div class="step-card">
+            <div class="step-top">
+              <span class="step-num">04</span>
+              <span class="step-time">8:00 PM PICKUP</span>
+            </div>
+            <h3>Scan &amp; collect hot</h3>
+            <p>Show your single-use <code>CK-XXXX</code> pass at the staffed hostel desk. Duplicate scans are rejected automatically.</p>
+            <span class="step-badge badge-orange">15-SEC HANDOFF</span>
+          </div>
+        </div>
+
+        <!-- Portal Preview CTA Strip -->
+        <div class="portal-strip">
+          <div class="portal-strip-card">
+            <div>
+              <span class="portal-tag">RESTAURANT PARTNERS</span>
+              <h3>Cook one confirmed batch. Zero waste.</h3>
+              <p>Submit 30 / 60 / 100 portion quotes, view aggregate production sheets, and scan pickup codes live.</p>
+            </div>
+            <button class="btn-secondary" type="button" data-open-auth="restaurant">Restaurant Login →</button>
+          </div>
+          <div class="portal-strip-card dark-card">
+            <div>
+              <span class="portal-tag tag-orange">CAMPUS OPERATIONS</span>
+              <h3>Control batches, economics &amp; dispatch.</h3>
+              <p>Simulate the 60 → 61 trip cliff, approve kitchen quotes, update tonight's mess menu, and manage orders.</p>
+            </div>
+            <button class="btn-primary" type="button" data-open-auth="admin">Admin Login →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Trust / Pickup Points Strip -->
+    <section class="pickup-info-section">
+      <div class="container">
+        <div class="pickup-banner">
+          <div class="pickup-banner-copy">
+            <span class="section-kicker">CAMPUS PICKUP NETWORK</span>
+            <h2>Staffed collection desks inside your hostel zone</h2>
+            <p>One compensated, insulated delivery run per 60 portions keeps packaging tight and arrival hot between <strong>7:45 PM and 8:45 PM</strong>.</p>
+          </div>
+          <div class="pickup-points-list" id="pickupPointsPreview"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- RESTAURANT PARTNER DASHBOARD -->
+  <section class="dashboard-shell hidden" id="restaurantView" aria-label="Restaurant Partner Portal">
+    <div class="container">
+      <div class="dash-header">
+        <div>
+          <span class="dash-kicker">RESTAURANT PARTNER PORTAL</span>
+          <h1 class="dash-title" id="restDashTitle">SpiceCraft Kitchen</h1>
+          <p class="dash-sub">Live production counts, order workflow, quote submission &amp; pickup code scanner.</p>
+        </div>
+        <div class="dash-actions">
+          <button class="btn-secondary btn-sm" type="button" id="restBackToStoreBtn">← View Student Store</button>
+          <button class="btn-outline-danger btn-sm" type="button" id="restLogoutBtn">Sign Out</button>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="kpi-grid" id="restKpiGrid"></div>
+
+      <!-- Partner Tabs -->
+      <div class="dash-tabs" role="tablist">
+        <button class="dash-tab active" data-rest-tab="production" type="button">Production Sheet</button>
+        <button class="dash-tab" data-rest-tab="orders" type="button">Live Orders</button>
+        <button class="dash-tab" data-rest-tab="scanner" type="button">Scan &amp; Handover</button>
+        <button class="dash-tab" data-rest-tab="menu" type="button">Menu &amp; Quotes</button>
+      </div>
+
+      <div id="restTabContent"></div>
+    </div>
+  </section>
+
+  <!-- ADMIN COMMAND CENTER -->
+  <section class="dashboard-shell hidden" id="adminView" aria-label="Admin Command Center">
+    <div class="container">
+      <div class="dash-header">
+        <div>
+          <span class="dash-kicker">CAMPUS OPERATIONS COMMAND</span>
+          <h1 class="dash-title">Admin Control Center</h1>
+          <p class="dash-sub">Signed in as <strong id="adminIdentityLabel">9699977086</strong> · Manage orders, batch cutoffs, quotes, menu &amp; unit economics.</p>
+        </div>
+        <div class="dash-actions">
+          <button class="btn-secondary btn-sm" type="button" id="adminExportCsvBtn">Export CSV</button>
+          <button class="btn-secondary btn-sm" type="button" id="adminBackToStoreBtn">← View Student Store</button>
+          <button class="btn-outline-danger btn-sm" type="button" id="adminLogoutBtn">Sign Out</button>
+        </div>
+      </div>
+
+      <div class="security-notice">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12" y2="17.01"/></svg>
+        <span><strong>Prototype Notice:</strong> This demo runs in pure HTML/CSS/JS using browser <code>localStorage</code>. Before taking real customer payments or publishing sensitive data, connect a secure backend with hashed server-side authentication and a verified payment gateway.</span>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="kpi-grid" id="adminKpiGrid"></div>
+
+      <!-- Admin Tabs -->
+      <div class="dash-tabs" role="tablist">
+        <button class="dash-tab active" data-admin-tab="orders" type="button">Orders &amp; Batch</button>
+        <button class="dash-tab" data-admin-tab="scanner" type="button">Pickup Scanner</button>
+        <button class="dash-tab" data-admin-tab="simulator" type="button">Economics Simulator</button>
+        <button class="dash-tab" data-admin-tab="menu" type="button">Menu &amp; Mess</button>
+        <button class="dash-tab" data-admin-tab="quotes" type="button">Kitchen Quotes</button>
+        <button class="dash-tab" data-admin-tab="settings" type="button">Settings</button>
+      </div>
+
+      <div id="adminTabContent"></div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand-col">
+        <div class="brand footer-brand">
+          <span class="brand-mark brand-mark-sm" aria-hidden="true">
+            <svg viewBox="0 0 40 40" width="20" height="20" fill="none">
+              <path d="M20 4C11.716 4 5 10.716 5 19c0 10.35 12.66 16.53 14.37 17.34a1.45 1.45 0 0 0 1.26 0C22.34 35.53 35 29.35 35 19c0-8.284-6.716-15-15-15z" fill="#FFFFFF"/>
+              <path d="M20 12c-3.866 0-7 2.86-7 6.39 0 2.08 1.28 3.63 3.45 3.63h4.1c1.1 0 1.8.65 1.8 1.56 0 1.1-.95 1.92-2.35 1.92H15.5a1.5 1.5 0 0 0 0 3H20c3.05 0 5.35-2.06 5.35-4.92 0-2.55-1.95-4.36-4.8-4.36h-4.1c-.46 0-.45-.45-.45-.83 0-1.9 1.78-3.39 4-3.39h4.5a1.5 1.5 0 1 0 0-3H20z" fill="#FF5200"/>
+            </svg>
+          </span>
+          <span class="brand-text">
+            <span class="brand-name text-white">Swiggy <span class="brand-accent-light">Campus</span></span>
+            <span class="brand-sub text-muted-light">MESS++ KITCHEN</span>
+          </span>
+        </div>
+        <p class="footer-copy">Keep the mess. Upgrade the meal. Interactive prototype for Food for Thought 2.0 — all prices, menu batches, and orders inside this web app are illustrative demo data stored locally in your browser.</p>
+      </div>
+      <div>
+        <h4>Order</h4>
+        <ul>
+          <li><a href="#menuSection">Tonight's Menu</a></li>
+          <li><a href="#howItWorks">How It Works</a></li>
+          <li><button type="button" class="footer-link-btn" id="footerTrackBtn">Track / Pickup Code</button></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Portals</h4>
+        <ul>
+          <li><button type="button" class="footer-link-btn" data-open-auth="customer">Customer Sign In</button></li>
+          <li><button type="button" class="footer-link-btn" data-open-auth="restaurant">Restaurant Login</button></li>
+          <li><button type="button" class="footer-link-btn" data-open-auth="admin">Admin Console</button></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Safety &amp; Terms</h4>
+        <ul>
+          <li>Simulated demo checkout</li>
+          <li>Allergen labels shown per dish</li>
+          <li>No real payment charged</li>
+        </ul>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <span>© 2026 Swiggy Campus Kitchen (Student Competition Prototype)</span>
+      <span>Built with HTML · CSS · JavaScript</span>
+    </div>
+  </footer>
+
+  <!-- Mobile Sticky Bottom Cart Bar -->
+  <div class="mobile-cart-bar hidden" id="mobileCartBar">
+    <div class="mobile-cart-info">
+      <strong id="mobileCartCount">1 item</strong>
+      <span id="mobileCartTotal">₹59</span>
+    </div>
+    <button class="btn-pill-white" id="mobileCartOpenBtn" type="button">View Cart &amp; Reserve →</button>
+  </div>
+
+  <!-- SLIDE-OUT CART DRAWER -->
+  <div class="drawer-backdrop hidden" id="cartBackdrop"></div>
+  <aside class="cart-drawer hidden" id="cartDrawer" aria-label="Your Cart">
+    <div class="drawer-header">
+      <div>
+        <h3>Your Dinner Upgrade</h3>
+        <span class="drawer-sub" id="cartDrawerPickup">Hostel Block A Gate · 8:00 PM</span>
+      </div>
+      <button class="icon-close" id="closeCartBtn" type="button" aria-label="Close cart">&times;</button>
+    </div>
+
+    <div class="drawer-scroll">
+      <div class="drawer-body" id="cartDrawerBody"></div>
+
+      <div class="drawer-footer hidden" id="cartDrawerFooter">
+        <div class="checkout-fields">
+          <div class="field-row">
+            <div class="field">
+              <label for="checkoutName">Your Name</label>
+              <input type="text" id="checkoutName" placeholder="e.g. Aarav Sharma" />
+            </div>
+            <div class="field">
+              <label for="checkoutPhone">Mobile Number</label>
+              <input type="tel" id="checkoutPhone" placeholder="10-digit number" maxlength="10" />
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="checkoutPickup">Pickup Point</label>
+              <select id="checkoutPickup"></select>
+            </div>
+            <div class="field">
+              <label for="checkoutRoom">Hostel / Room (opt.)</label>
+              <input type="text" id="checkoutRoom" placeholder="A-204" />
+            </div>
+          </div>
+          <div class="field">
+            <label>Payment Option (Demo)</label>
+            <div class="payment-options" id="paymentOptions">
+              <label class="pay-opt active"><input type="radio" name="payMethod" value="UPI (GPay / PhonePe)" checked /><span>UPI</span></label>
+              <label class="pay-opt"><input type="radio" name="payMethod" value="Campus Wallet" /><span>Wallet</span></label>
+              <label class="pay-opt"><input type="radio" name="payMethod" value="Pay at Pickup" /><span>At Pickup</span></label>
+            </div>
+          </div>
+          <div class="field">
+            <label class="checkbox-inline">
+              <input type="checkbox" id="partialFulfillCheck" checked />
+              <span>If one item misses minimum, still confirm my other items</span>
+            </label>
+          </div>
+        </div>
+        <div class="bill-summary" id="cartBillSummary"></div>
+      </div>
+    </div>
+    <div class="drawer-sticky-cta hidden" id="cartStickyCta">
+      <button class="btn-primary btn-block btn-lg" id="placeOrderBtn" type="button">
+        <span id="placeOrderText">Reserve My Side · ₹59</span>
+      </button>
+      <p class="drawer-disclaimer">Demo checkout — no real money is debited. You'll receive a single-use pickup code instantly.</p>
+    </div>
+  </aside>
+
+  <!-- UNIFIED 3-ROLE AUTH MODAL -->
+  <div class="modal-backdrop hidden" id="authModal">
+    <div class="modal-card modal-auth" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+      <button class="icon-close modal-close" id="closeAuthBtn" type="button" aria-label="Close sign in modal">&times;</button>
+      <div class="auth-header">
+        <div class="auth-logo-dot">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="#FFFFFF"><path d="M12 2C7.58 2 4 5.58 4 10c0 5.5 6.86 10.67 7.45 11.1a.93.93 0 0 0 1.1 0C13.14 20.67 20 15.5 20 10c0-4.42-3.58-8-8-8zm0 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/></svg>
+        </div>
+        <h2 id="authModalTitle">Sign in to Campus Kitchen</h2>
+        <p class="muted">Choose your portal to continue</p>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button class="auth-tab active" data-auth-tab="customer" type="button">Customer</button>
+        <button class="auth-tab" data-auth-tab="restaurant" type="button">Restaurant</button>
+        <button class="auth-tab" data-auth-tab="admin" type="button">Admin</button>
+      </div>
+
+      <div id="authErrorBox" class="alert-error hidden"></div>
+
+      <!-- Customer Login Form -->
+      <form id="customerAuthForm" class="auth-form">
+        <div class="sub-toggle">
+          <button type="button" class="sub-toggle-btn active" data-cust-mode="login">Sign In</button>
+          <button type="button" class="sub-toggle-btn" data-cust-mode="signup">Create Account</button>
+        </div>
+        <div class="field hidden" id="custNameField">
+          <label for="custNameInput">Full Name</label>
+          <input type="text" id="custNameInput" placeholder="e.g. Priya Nair" />
+        </div>
+        <div class="field">
+          <label for="custPhoneInput">Mobile Number</label>
+          <input type="tel" id="custPhoneInput" placeholder="10-digit mobile number" required />
+        </div>
+        <div class="field hidden" id="custHostelField">
+          <label for="custHostelInput">Hostel / Block</label>
+          <input type="text" id="custHostelInput" placeholder="e.g. Hostel Block A" />
+        </div>
+        <div class="field">
+          <label for="custPassInput">Password</label>
+          <input type="password" id="custPassInput" placeholder="Enter password" required />
+        </div>
+        <button class="btn-primary btn-block" type="submit" id="custSubmitBtn">Sign In as Customer</button>
+        <button class="btn-ghost-orange btn-block btn-sm" type="button" id="demoCustomerBtn">Quick Demo Student Sign In</button>
+        <p class="auth-hint">Students can also reserve sides directly as a guest without creating an account.</p>
+      </form>
+
+      <!-- Restaurant Partner Login Form -->
+      <form id="restaurantAuthForm" class="auth-form hidden">
+        <div class="sub-toggle">
+          <button type="button" class="sub-toggle-btn active" data-rest-mode="login">Partner Sign In</button>
+          <button type="button" class="sub-toggle-btn" data-rest-mode="signup">Register Kitchen</button>
+        </div>
+        <div class="field hidden" id="restBizNameField">
+          <label for="restBizNameInput">Kitchen / Restaurant Name</label>
+          <input type="text" id="restBizNameInput" placeholder="e.g. Tadka Express Kitchen" />
+        </div>
+        <div class="field">
+          <label for="restIdInput">Partner Email or Mobile</label>
+          <input type="text" id="restIdInput" placeholder="kitchen@spicecraft.in" required />
+        </div>
+        <div class="field">
+          <label for="restPassInput">Password</label>
+          <input type="password" id="restPassInput" placeholder="Enter partner password" required />
+        </div>
+        <button class="btn-primary btn-block" type="submit" id="restSubmitBtn">Sign In to Partner Portal</button>
+        <div class="demo-creds-box">
+          <strong>Demo Kitchen Partner:</strong> <code>kitchen@spicecraft.in</code> / <code>kitchen123</code>
+        </div>
+      </form>
+
+      <!-- Admin Login Form (NO hardcoded credentials exposed in UI text!) -->
+      <form id="adminAuthForm" class="auth-form hidden">
+        <div class="admin-shield-note">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span>Authorised campus operations access only</span>
+        </div>
+        <div class="field">
+          <label for="adminPhoneInput">Admin Mobile Number / Username</label>
+          <input type="text" id="adminPhoneInput" placeholder="Enter admin mobile number" autocomplete="username" required />
+        </div>
+        <div class="field">
+          <label for="adminPassInput">Admin Password</label>
+          <input type="password" id="adminPassInput" placeholder="Enter admin password" autocomplete="current-password" required />
+        </div>
+        <button class="btn-dark btn-block" type="submit">Unlock Admin Console</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- DISH DETAIL MODAL -->
+  <div class="modal-backdrop hidden" id="dishModal">
+    <div class="modal-card modal-dish" role="dialog" aria-modal="true">
+      <button class="icon-close modal-close" id="closeDishModalBtn" type="button" aria-label="Close dish details">&times;</button>
+      <div id="dishModalBody"></div>
+    </div>
+  </div>
+
+  <!-- ORDER TRACKING & PICKUP TICKET MODAL -->
+  <div class="modal-backdrop hidden" id="ticketModal">
+    <div class="modal-card modal-ticket" role="dialog" aria-modal="true">
+      <button class="icon-close modal-close" id="closeTicketModalBtn" type="button" aria-label="Close pickup ticket">&times;</button>
+      <div id="ticketModalBody"></div>
+    </div>
+  </div>
+
+  <!-- PICKUP POINT SELECTOR MODAL -->
+  <div class="modal-backdrop hidden" id="pickupModal">
+    <div class="modal-card modal-sm" role="dialog" aria-modal="true">
+      <button class="icon-close modal-close" id="closePickupModalBtn" type="button" aria-label="Close pickup selector">&times;</button>
+      <h3>Choose Campus Pickup Point</h3>
+      <p class="muted mb-16">All sides arrive in one insulated batch between 7:45 PM – 8:45 PM.</p>
+      <div id="pickupOptionsList" class="pickup-option-stack"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
