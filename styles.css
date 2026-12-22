@@ -394,6 +394,204 @@ code {
   border: 2px solid var(--orange);
 }
 
+/* ==========================================================================
+   Top Pincode & College Store Mapper Bar
+   ========================================================================== */
+.pincode-bar {
+  background: var(--orange-tint);
+  border-bottom: 1px solid var(--orange-border);
+  padding: 9px 0;
+}
+
+.pincode-bar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.pincode-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.pin-status-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 0 4px rgba(27, 166, 114, 0.18);
+  flex-shrink: 0;
+}
+
+.pin-status-dot.unmapped {
+  background: var(--red);
+  box-shadow: 0 0 0 4px rgba(226, 55, 68, 0.18);
+}
+
+.pin-bar-copy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.86rem;
+}
+
+.pin-bar-label {
+  background: #FFFFFF;
+  color: var(--orange);
+  border: 1px solid var(--orange-border);
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.pin-bar-meta {
+  color: var(--text-2);
+  font-size: 0.82rem;
+}
+
+.pincode-inline-form {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.pincode-inline-form input {
+  width: 148px;
+  padding: 6px 12px;
+  border: 1.5px solid var(--orange-border);
+  border-radius: var(--radius-pill);
+  background: #FFFFFF;
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  outline: none;
+}
+
+.pincode-inline-form input:focus {
+  border-color: var(--orange);
+  box-shadow: 0 0 0 3px rgba(255, 82, 0, 0.12);
+}
+
+.btn-pin-check {
+  border: none;
+  background: var(--orange);
+  color: #FFFFFF;
+  padding: 7px 14px;
+  border-radius: var(--radius-pill);
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.btn-pin-check:hover { background: var(--orange-hover); }
+
+.btn-pin-change {
+  border: 1.5px solid var(--orange-border);
+  background: #FFFFFF;
+  color: var(--orange);
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-pin-change:hover { background: var(--orange-soft); }
+
+/* Unserviceable Pincode Screen */
+.unserviceable-section {
+  padding: 64px 0 88px;
+  background: linear-gradient(180deg, #FFF8F4 0%, #FFFFFF 100%);
+}
+
+.unserviceable-card {
+  max-width: 720px;
+  margin: 0 auto;
+  background: #FFFFFF;
+  border: 1.5px solid var(--orange-border);
+  border-radius: var(--radius-xl);
+  padding: 44px 32px;
+  text-align: center;
+  box-shadow: var(--shadow-md);
+}
+
+.unserviceable-icon {
+  width: 68px;
+  height: 68px;
+  border-radius: 20px;
+  background: var(--red-bg);
+  color: var(--red);
+  display: grid;
+  place-items: center;
+  margin: 0 auto 14px;
+}
+
+.request-campus-form {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-bottom: 24px;
+}
+
+.request-campus-form input {
+  flex: 1 1 200px;
+  padding: 11px 14px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 12px;
+  font-size: 0.9rem;
+}
+
+.quick-pin-chips-wrap {
+  padding-top: 18px;
+  border-top: 1px dashed var(--border);
+}
+
+.quick-pin-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 10px;
+}
+
+/* Campus Finder Modal */
+.modal-campus { width: min(620px, 100%); }
+.pickup-modal-subhead {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin: 12px 0 8px;
+}
+
+.store-pin-chip {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 800;
+  background: var(--orange-soft);
+  color: var(--orange);
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  margin-left: 6px;
+}
+
+/* Admin Store Item Matrix */
+.matrix-check {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--orange);
+  cursor: pointer;
+}
+
 /* Role Banner */
 .role-banner {
   background: linear-gradient(90deg, #FF5200 0%, #E64900 100%);

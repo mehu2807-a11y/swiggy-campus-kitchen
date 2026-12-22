@@ -1,15 +1,16 @@
 /* ==========================================================================
-   Swiggy Campus Kitchen (Mess++) — Interactive Application Logic
-   Pure vanilla JavaScript | LocalStorage persistence | 3 Role Portals:
-   Customer · Restaurant Partner · Admin Console
+   Swiggy Campus Kitchen (Mess++) — Multi-College Pincode Application Logic
+   One Swiggy Store per College · Mapped by 6-digit Pincode
+   Pure vanilla JavaScript | LocalStorage persistence | 3 Role Portals
    ========================================================================== */
 
 (function () {
   "use strict";
 
-  const STORAGE_KEY = "swiggy_campus_kitchen_state_v1";
-  const SESSION_KEY = "swiggy_campus_kitchen_session_v1";
-  const CART_KEY = "swiggy_campus_kitchen_cart_v1";
+  const STORAGE_KEY = "swiggy_campus_kitchen_state_v2";
+  const SESSION_KEY = "swiggy_campus_kitchen_session_v2";
+  const CART_KEY = "swiggy_campus_kitchen_cart_v2";
+  const PIN_KEY = "swiggy_campus_kitchen_pincode_v2";
 
   const STATUS_FLOW = ["Reserved", "Confirmed", "Preparing", "Ready", "Collected", "Cancelled"];
 
@@ -17,17 +18,25 @@
   let session = loadSession();
   let cart = loadCart();
 
+  const initialPin = localStorage.getItem(PIN_KEY) || state.settings.defaultPincode || "400076";
+  const initialStore = findStoreByPincode(initialPin);
+
   let ui = {
     view: "customer", // "customer" | "restaurant" | "admin"
+    activePincode: initialPin,
+    activeAddress: "",
+    activeStoreId: initialStore ? initialStore.id : null,
     activeFilter: "all",
     searchQuery: "",
     sortBy: "popular",
-    selectedPickupId: state.pickupPoints[0]?.id || "block-a",
+    selectedPickupId: initialStore?.pickupPoints?.[0]?.id || "",
     activeAuthTab: "customer",
     custAuthMode: "login",
     restAuthMode: "login",
     restTab: "production",
     adminTab: "orders",
+    adminStoreFilter: "all",
+    adminMessStoreId: state.stores[0]?.id || "iit-bombay",
     lastTicketId: null,
     sim: {
       portions: 60,
@@ -42,7 +51,7 @@
   };
 
   /* ------------------------------------------------------------------------
-     Storage Helpers
+     Storage & Store-Mapping Helpers
      ------------------------------------------------------------------------ */
   function clone(obj) {
     return JSON.parse(JSON.stringify(obj));
@@ -53,7 +62,7 @@
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (parsed && Array.isArray(parsed.menuItems) && Array.isArray(parsed.orders)) {
+        if (parsed && Array.isArray(parsed.stores) && Array.isArray(parsed.menuItems) && Array.isArray(parsed.orders)) {
           return parsed;
         }
       }
@@ -99,6 +108,99 @@
     localStorage.setItem(CART_KEY, JSON.stringify(cart));
   }
 
+  function findStoreByPincode(pin) {
+    const clean = String(pin || "").replace(/\D/g, "");
+    if (clean.length !== 6) return null;
+    return state.stores.find(s => s.status === "Active" && Array.isArray(s.pincodes) && s.pincodes.includes(clean)) || null;
+  }
+
+  function getStoreById(id) {
+    return state.stores.find(s => s.id === id) || null;
+  }
+
+  function getActiveStore() {
+    return ui.activeStoreId ? getStoreById(ui.activeStoreId) : null;
+  }
+
+  function getPartnerStore() {
+    if (session?.storeId) {
+      const st = getStoreById(session.storeId);
+      if (st) return st;
+    }
+    return getActiveStore() || state.stores[0];
+  }
+
+  /* Returns ONLY dishes available at the given college store, with store-scoped batch counts */
+  function getStoreMenuItems(store) {
+    if (!store) return [];
+    const allowed = new Set(store.availableItemIds || []);
+    return state.menuItems
+      .filter(m => allowed.has(m.id))
+      .map(m => ({
+        ...m,
+        batchBooked: Number((store.batchCounts && store.batchCounts[m.id]) ?? 0),
+        batchMin: store.batchMin || m.batchMin || 30,
+        batchCap: store.batchTripCap || m.batchCap || 60
+      }));
+  }
+
+  function getSelectedPickup() {
+    const store = getActiveStore();
+    if (!store || !store.pickupPoints?.length) return null;
+    return store.pickupPoints.find(p => p.id === ui.selectedPickupId) || store.pickupPoints[0];
+  }
+
+  function applyPincode(rawPin, addressOpt = "") {
+    const pin = String(rawPin || "").replace(/\D/g, "");
+    if (pin.length !== 6) {
+      showToast("Please enter a valid 6-digit Indian pincode.", "error");
+      return null;
+    }
+    ui.activePincode = pin;
+    localStorage.setItem(PIN_KEY, pin);
+    if (addressOpt !== undefined && addressOpt !== "") ui.activeAddress = addressOpt;
+
+    const matched = findStoreByPincode(pin);
+    if (matched) {
+      const changedStore = ui.activeStoreId !== matched.id;
+      ui.activeStoreId = matched.id;
+      ui.selectedPickupId = matched.pickupPoints[0]?.id || "";
+
+      // Enforce store-scoped catalog in cart (remove items unavailable at new pincode)
+      const allowedIds = new Set(matched.availableItemIds || []);
+      let removedCount = 0;
+      Object.keys(cart).forEach(itemId => {
+        if (!allowedIds.has(itemId)) {
+          delete cart[itemId];
+          removedCount++;
+        }
+      });
+      if (removedCount > 0) {
+        saveCart();
+        showToast(`Switched to ${matched.shortName} — removed ${removedCount} item${removedCount > 1 ? "s" : ""} unavailable at ${pin}.`, "info");
+      } else if (changedStore) {
+        showToast(`Mapped to ${matched.collegeName} (${pin})`, "success");
+      } else {
+        showToast(`Confirmed store: ${matched.collegeName}`, "success");
+      }
+    } else {
+      ui.activeStoreId = null;
+      ui.selectedPickupId = "";
+      if (Object.keys(cart).length > 0) {
+        cart = {};
+        saveCart();
+      }
+      showToast(`No Campus Kitchen store mapped to ${pin} yet.`, "error");
+    }
+
+    const topInp = $("#topPincodeInput");
+    if (topInp) topInp.value = pin;
+    const modInp = $("#modalPincodeInput");
+    if (modInp) modInp.value = pin;
+    renderAll();
+    return matched;
+  }
+
   /* ------------------------------------------------------------------------
      Utility Helpers
      ------------------------------------------------------------------------ */
@@ -120,20 +222,17 @@
 
   function showToast(msg, type = "info") {
     const stack = $("#toastStack");
+    stack.innerHTML = "";
     const el = document.createElement("div");
     el.className = `toast ${type}`;
     el.textContent = msg;
     stack.appendChild(el);
     setTimeout(() => {
       el.style.opacity = "0";
-      el.style.transform = "translateY(8px)";
+      el.style.transform = "translateY(-8px)";
       el.style.transition = "all 0.2s ease";
       setTimeout(() => el.remove(), 220);
     }, 3200);
-  }
-
-  function getSelectedPickup() {
-    return state.pickupPoints.find(p => p.id === ui.selectedPickupId) || state.pickupPoints[0];
   }
 
   function getStatusClass(st) {
@@ -159,7 +258,6 @@
     return code;
   }
 
-  /* Deterministic crisp SVG QR-style matrix for pickup passes */
   function buildQrSvg(code) {
     const size = 11;
     let seed = 0;
@@ -167,10 +265,7 @@
     const cells = [];
     for (let r = 0; r < size; r++) {
       for (let c = 0; c < size; c++) {
-        const isFinder =
-          (r < 3 && c < 3) ||
-          (r < 3 && c >= size - 3) ||
-          (r >= size - 3 && c < 3);
+        const isFinder = (r < 3 && c < 3) || (r < 3 && c >= size - 3) || (r >= size - 3 && c < 3);
         let fill = false;
         if (isFinder) {
           const lr = r < 3 ? r : r - (size - 3);
@@ -206,7 +301,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     View Switching & Header Rendering
+     View Switching & Header + Top Pincode Bar Rendering
      ------------------------------------------------------------------------ */
   function setView(viewName) {
     if (viewName === "admin" && (!session || session.role !== "admin")) {
@@ -221,16 +316,34 @@
     $("#customerView").classList.toggle("hidden", viewName !== "customer");
     $("#restaurantView").classList.toggle("hidden", viewName !== "restaurant");
     $("#adminView").classList.toggle("hidden", viewName !== "admin");
+    $("#pincodeBar").classList.toggle("hidden", viewName !== "customer");
     renderAll();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function renderHeader() {
-    $("#topCutoffText").textContent = state.settings.cutoffTimeLabel;
-    $("#topPickupText").textContent = state.settings.pickupWindowLabel.split("–")[0].trim();
-    const pickup = getSelectedPickup();
-    $("#selectedPickupName").textContent = pickup ? pickup.name : "Select Pickup";
-    $("#activeKitchenName").textContent = state.settings.activeKitchenName;
+    const store = getActiveStore();
+    $("#topCutoffText").textContent = store ? store.cutoffTime : state.settings.cutoffTimeLabel;
+    $("#topPickupText").textContent = store ? store.pickupWindow.split("–")[0].trim() : state.settings.pickupWindowLabel.split("–")[0].trim();
+
+    $("#selectedPincodeLabel").textContent = store ? `PIN ${ui.activePincode} · STORE` : `PIN ${ui.activePincode} · UNMAPPED`;
+    $("#selectedPickupName").textContent = store ? store.collegeName : "Select campus";
+    $("#topPincodeInput").value = ui.activePincode;
+
+    const pinDot = $("#pinStatusDot");
+    if (store) {
+      const storeItems = getStoreMenuItems(store).filter(i => i.available);
+      pinDot.classList.remove("unmapped");
+      $("#pinStoreStatus").textContent = "ACTIVE COLLEGE STORE";
+      $("#pinStoreTitle").textContent = `${store.collegeName} (${ui.activePincode})`;
+      $("#pinStoreMeta").textContent = `· ${storeItems.length} item${storeItems.length === 1 ? "" : "s"} available · Partner: ${store.kitchenName}`;
+      $("#activeKitchenName").textContent = `${store.kitchenName} (${store.shortName})`;
+    } else {
+      pinDot.classList.add("unmapped");
+      $("#pinStoreStatus").textContent = "NOT SERVICEABLE YET";
+      $("#pinStoreTitle").textContent = `Pincode ${ui.activePincode}`;
+      $("#pinStoreMeta").textContent = "· No college store mapped to this pincode";
+    }
 
     // Auth button & role banner
     const authLabel = $("#authBtnLabel");
@@ -242,10 +355,11 @@
       authLabel.textContent = session.name.split(" ")[0];
       banner.classList.add("hidden");
     } else if (session.role === "restaurant") {
+      const ps = getPartnerStore();
       authLabel.textContent = "Partner";
       banner.classList.remove("hidden");
       $("#roleBannerBadge").textContent = "RESTAURANT";
-      $("#roleBannerText").textContent = `Signed in as ${session.name}`;
+      $("#roleBannerText").textContent = `Signed in as ${session.name} · ${ps.shortName} (${ps.pincodes[0]})`;
       $("#roleSwitchViewBtn").textContent = ui.view === "restaurant" ? "View Student Store" : "Open Partner Portal";
     } else if (session.role === "admin") {
       authLabel.textContent = "Admin";
@@ -262,7 +376,7 @@
     $("#cartTotalLabel").textContent = count > 0 ? fmtINR(subtotal) : "Cart";
 
     const mBar = $("#mobileCartBar");
-    if (count > 0 && ui.view === "customer") {
+    if (count > 0 && ui.view === "customer" && store) {
       mBar.classList.remove("hidden");
       document.body.classList.add("has-cart");
       $("#mobileCartCount").textContent = `${count} item${count > 1 ? "s" : ""}`;
@@ -274,23 +388,42 @@
   }
 
   /* ------------------------------------------------------------------------
-     Customer View Rendering
+     Customer View Rendering (Strictly Scoped to Active Pincode Store)
      ------------------------------------------------------------------------ */
   function renderHeroAndMess() {
-    $("#messDateLabel").textContent = getTodayLabel();
-    const chips = state.messMenu.map(item =>
+    const store = getActiveStore();
+    const unserv = $("#unserviceableSection");
+    const serv = $("#serviceableContent");
+
+    if (!store) {
+      unserv.classList.remove("hidden");
+      serv.classList.add("hidden");
+      $("#unservTitle").textContent = `We aren't delivering to pincode ${ui.activePincode} yet`;
+      $("#unservCampusChips").innerHTML = state.stores.filter(s => s.status === "Active").map(s =>
+        `<button type="button" class="chip" data-switch-pin="${esc(s.pincodes[0])}">${esc(s.shortName)} (${esc(s.pincodes[0])})</button>`
+      ).join("");
+      return;
+    }
+
+    unserv.classList.add("hidden");
+    serv.classList.remove("hidden");
+
+    $("#messDateLabel").textContent = `${store.shortName.toUpperCase()} · ${getTodayLabel()}`;
+    const chips = (store.messMenu || []).map(item =>
       item.keep
         ? `<span class="mess-chip">✓ ${esc(item.name)}</span>`
         : `<span class="mess-chip replace">✕ ${esc(item.name)}</span>`
     );
-    chips.push(`<a href="#menuSection" class="mess-chip upgrade-pill">+ Upgrade with ₹59 side</a>`);
+    const storeItems = getStoreMenuItems(store);
+    const cheapest = storeItems.length ? Math.min(...storeItems.map(i => i.price)) : 59;
+    chips.push(`<a href="#menuSection" class="mess-chip upgrade-pill">+ Upgrade from ${fmtINR(cheapest)}</a>`);
     $("#heroMessChips").innerHTML = chips.join("");
 
-    // Live batch progress anchored to flagship dish
-    const heroItem = state.menuItems[0];
+    // Live batch progress anchored to flagship dish available at this college store
+    const heroItem = storeItems[0];
     const booked = heroItem ? heroItem.batchBooked : 0;
-    const cap = state.settings.batchTripCap || 60;
-    const min = state.settings.batchMin || 34;
+    const cap = store.batchTripCap || 60;
+    const min = store.batchMin || 30;
     const pct = Math.min(100, Math.round((booked / cap) * 100));
     const minPct = Math.min(95, Math.round((min / cap) * 100));
 
@@ -303,17 +436,16 @@
       : `${min - booked} more needed to confirm batch`;
     $("#heroBatchStatus").className = booked >= min ? "text-success" : "text-orange";
     $("#heroSpotsLeft").textContent = booked >= cap ? "Trip 2 open" : `${cap - booked} spots left`;
-    $("#ribbonPortions").textContent = booked;
+    $("#ribbonPortions").textContent = storeItems.reduce((s, i) => s + i.batchBooked, 0);
 
-    // Reorder strip for signed-in / returning customers
-    const lastOrder = session && session.role === "customer"
-      ? state.orders.find(o => o.customerPhone === session.phone && o.status !== "Cancelled")
-      : state.orders.find(o => o.status === "Collected");
+    // Reorder strip (only if that past item is available at this store!)
+    const allowed = new Set(store.availableItemIds || []);
+    const lastOrder = state.orders.find(o => o.storeId === store.id && o.status !== "Cancelled");
     const reorderSec = $("#reorderSection");
-    if (lastOrder && lastOrder.items && lastOrder.items[0]) {
+    if (lastOrder && lastOrder.items?.[0] && allowed.has(lastOrder.items[0].id)) {
       const first = lastOrder.items[0];
       reorderSec.classList.remove("hidden");
-      $("#reorderTitle").textContent = `Reorder your last favorite: ${first.name} (${first.qty}×)`;
+      $("#reorderTitle").textContent = `Popular at ${store.shortName}: ${first.name} (${first.qty}×)`;
       $("#reorderMeta").textContent = `${lastOrder.pickupName} · ${fmtINR(first.price * first.qty)}`;
       $("#reorderBtn").onclick = () => {
         updateCartQty(first.id, 1);
@@ -325,7 +457,9 @@
   }
 
   function getFilteredDishes() {
-    let list = [...state.menuItems];
+    const store = getActiveStore();
+    if (!store) return [];
+    let list = getStoreMenuItems(store);
     if (ui.activeFilter !== "all") {
       list = list.filter(d => Array.isArray(d.category) && d.category.includes(ui.activeFilter));
     }
@@ -411,8 +545,9 @@
 
   function renderPickupPreview() {
     const el = $("#pickupPointsPreview");
-    if (!el) return;
-    el.innerHTML = state.pickupPoints.map(p => `
+    const store = getActiveStore();
+    if (!el || !store) return;
+    el.innerHTML = (store.pickupPoints || []).map(p => `
       <div class="pickup-chip-card ${p.id === ui.selectedPickupId ? "active" : ""}" data-select-pickup="${esc(p.id)}">
         <strong>${esc(p.name)}</strong>
         <span>${esc(p.window)} · ${esc(p.staff)}</span>
@@ -421,9 +556,14 @@
   }
 
   /* ------------------------------------------------------------------------
-     Cart Drawer & Checkout
+     Cart Drawer & Checkout (Strictly Scoped to Active Store)
      ------------------------------------------------------------------------ */
   function updateCartQty(dishId, delta) {
+    const store = getActiveStore();
+    if (!store || !store.availableItemIds.includes(dishId)) {
+      showToast("This item is not available at your selected pincode.", "error");
+      return;
+    }
     const dish = state.menuItems.find(m => m.id === dishId);
     if (!dish || !dish.available) return;
     const next = Math.max(0, (cart[dishId] || 0) + delta);
@@ -434,7 +574,7 @@
     renderMenuGrid();
     renderCartDrawer();
     if (delta > 0 && next === 1) {
-      showToast(`Added ${dish.name} to your dinner upgrade`, "success");
+      showToast(`Added ${dish.name} (${store.shortName})`, "success");
     }
   }
 
@@ -452,25 +592,29 @@
   function renderCartDrawer() {
     const body = $("#cartDrawerBody");
     const footer = $("#cartDrawerFooter");
+    const stickyCta = $("#cartStickyCta");
+    const store = getActiveStore();
     const pickup = getSelectedPickup();
-    $("#cartDrawerPickup").textContent = `${pickup.name} · ${pickup.window}`;
+
+    $("#cartDrawerPickup").textContent = store && pickup
+      ? `${store.shortName} (${ui.activePincode}) · ${pickup.name}`
+      : "Select a serviceable campus pincode";
 
     const entries = Object.entries(cart).filter(([, q]) => q > 0);
-    if (!entries.length) {
+    if (!entries.length || !store) {
       body.innerHTML = `
         <div class="cart-empty">
           <div class="cart-empty-icon">
             <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
           </div>
-          <h4>Your plate is still waiting</h4>
-          <p class="muted">Add a hot 150 g paneer or dal makhani side to upgrade tonight's mess dinner.</p>
-          <button class="btn-primary btn-sm" type="button" id="emptyCartBrowseBtn">Browse Tonight's Sides</button>
+          <h4>${store ? "Your plate is still waiting" : "No store at this pincode yet"}</h4>
+          <p class="muted">${store ? `Add a hot side from ${esc(store.kitchenName)} to upgrade tonight's mess dinner.` : "Switch to a live college pincode to view available dishes."}</p>
+          <button class="btn-primary btn-sm" type="button" id="emptyCartBrowseBtn">${store ? "Browse Tonight's Sides" : "Change Pincode"}</button>
         </div>`;
       footer.classList.add("hidden");
-      const stickyCta = $("#cartStickyCta");
       if (stickyCta) stickyCta.classList.add("hidden");
       const btn = $("#emptyCartBrowseBtn");
-      if (btn) btn.onclick = () => { closeCart(); location.hash = "#menuSection"; };
+      if (btn) btn.onclick = () => { closeCart(); if (store) location.hash = "#menuSection"; else openPickupModal(); };
       return;
     }
 
@@ -501,13 +645,13 @@
       `;
     }).join("");
 
-    // Smart cross-sell pairings not yet in cart
-    const suggestions = state.menuItems
+    // Upsell suggestions strictly from active store's available items!
+    const suggestions = getStoreMenuItems(store)
       .filter(d => d.available && !cart[d.id] && d.price <= 45)
       .slice(0, 2);
     const upsellHtml = suggestions.length ? `
       <div class="upsell-box">
-        <div class="upsell-title">COMPLETE YOUR PLATE</div>
+        <div class="upsell-title">COMPLETE YOUR PLATE AT ${esc(store.shortName.toUpperCase())}</div>
         ${suggestions.map(s => `
           <div class="upsell-item">
             <div>
@@ -522,12 +666,10 @@
 
     body.innerHTML = itemsHtml + upsellHtml;
     footer.classList.remove("hidden");
-    const stickyCta = $("#cartStickyCta");
     if (stickyCta) stickyCta.classList.remove("hidden");
 
-    // Pre-fill pickup dropdown & customer profile
     const sel = $("#checkoutPickup");
-    sel.innerHTML = state.pickupPoints.map(p =>
+    sel.innerHTML = store.pickupPoints.map(p =>
       `<option value="${esc(p.id)}" ${p.id === ui.selectedPickupId ? "selected" : ""}>${esc(p.name)}</option>`
     ).join("");
     if (session && session.role === "customer") {
@@ -537,9 +679,9 @@
     }
 
     $("#cartBillSummary").innerHTML = `
+      <div class="bill-row"><span>Campus Store</span><span><strong>${esc(store.shortName)} (${esc(ui.activePincode)})</strong></span></div>
       <div class="bill-row"><span>Item total</span><span>${fmtINR(subtotal)}</span></div>
-      <div class="bill-row"><span>Shared campus drop (8 PM)</span><span class="text-success"><strong>FREE</strong></span></div>
-      <div class="bill-row"><span>Insulated packaging</span><span>Included</span></div>
+      <div class="bill-row"><span>Shared campus drop (${esc(store.pickupWindow.split("–")[0].trim())})</span><span class="text-success"><strong>FREE</strong></span></div>
       <div class="bill-row"><span>Est. savings vs full delivery</span><span class="text-success">−${fmtINR(saved)}</span></div>
       <div class="bill-row total"><span>To Pay</span><span>${fmtINR(subtotal)}</span></div>
     `;
@@ -547,6 +689,8 @@
   }
 
   function placeOrder() {
+    const store = getActiveStore();
+    if (!store) return;
     const entries = Object.entries(cart).filter(([, q]) => q > 0);
     if (!entries.length) return;
 
@@ -558,13 +702,14 @@
       return;
     }
     const pickupId = $("#checkoutPickup").value;
-    const pickup = state.pickupPoints.find(p => p.id === pickupId) || state.pickupPoints[0];
+    const pickup = store.pickupPoints.find(p => p.id === pickupId) || store.pickupPoints[0];
     const room = ($("#checkoutRoom").value || "").trim() || "—";
     const payMethod = ($('input[name="payMethod"]:checked')?.value) || "UPI (GPay / PhonePe)";
 
+    if (!store.batchCounts) store.batchCounts = {};
     const orderItems = entries.map(([id, qty]) => {
       const d = state.menuItems.find(m => m.id === id);
-      if (d) d.batchBooked += qty;
+      store.batchCounts[id] = Number(store.batchCounts[id] || 0) + qty;
       return { id, name: d ? d.name : id, qty, price: d ? d.price : 0 };
     });
 
@@ -573,6 +718,8 @@
 
     const order = {
       id: code,
+      storeId: store.id,
+      pincode: ui.activePincode,
       customerName: name,
       customerPhone: phone,
       pickupId: pickup.id,
@@ -597,7 +744,7 @@
 
     closeCart();
     renderAll();
-    showToast(`Reserved! Your pickup code is ${code}`, "success");
+    showToast(`Reserved at ${store.shortName}! Code: ${code}`, "success");
     openTicketModal(code);
   }
 
@@ -605,7 +752,8 @@
      Dish Detail Modal
      ------------------------------------------------------------------------ */
   function openDishModal(dishId) {
-    const d = state.menuItems.find(m => m.id === dishId);
+    const store = getActiveStore();
+    const d = getStoreMenuItems(store).find(m => m.id === dishId);
     if (!d) return;
     const qty = cart[d.id] || 0;
     $("#dishModalBody").innerHTML = `
@@ -621,7 +769,10 @@
           </div>
           <span class="rating-badge">★ ${Number(d.rating).toFixed(1)} (${d.reviews})</span>
         </div>
-        <p class="muted" style="margin:6px 0 12px;">${esc(d.desc)}</p>
+        <div style="font-size:0.78rem;color:var(--orange);font-weight:700;margin-bottom:6px;">
+          Available at ${esc(store.collegeName)} (${esc(ui.activePincode)}) · ${esc(store.kitchenName)}
+        </div>
+        <p class="muted" style="margin:4px 0 12px;">${esc(d.desc)}</p>
         <div class="dish-modal-meta-grid">
           <div class="meta-tile"><span>Portion</span><strong>${esc(d.portion)}</strong></div>
           <div class="meta-tile"><span>Protein</span><strong>${esc(d.protein)}</strong></div>
@@ -656,7 +807,7 @@
      Order Tracking & Pickup Ticket Modal
      ------------------------------------------------------------------------ */
   function openTicketModal(initialCode = null) {
-    const codeToShow = initialCode || ui.lastTicketId || (state.orders[0]?.id);
+    const codeToShow = initialCode || ui.lastTicketId || state.orders[0]?.id;
     $("#ticketModal").classList.remove("hidden");
     renderTicketModal(codeToShow);
   }
@@ -678,6 +829,7 @@
       return;
     }
 
+    const orderStore = getStoreById(order.storeId);
     const stages = ["Reserved", "Confirmed", "Preparing", "Ready", "Collected"];
     const currIdx = stages.indexOf(order.status);
     const isCancelled = order.status === "Cancelled";
@@ -703,7 +855,7 @@
         <span class="status-pill ${getStatusClass(order.status)}">${esc(order.status.toUpperCase())}</span>
         <div class="ticket-code-big">${esc(order.id)}</div>
         <div class="qr-wrap">${buildQrSvg(order.id)}</div>
-        <div style="font-weight:700;font-size:0.9rem;">${esc(order.pickupName)} · 8:00 PM Window</div>
+        <div style="font-weight:700;font-size:0.9rem;">${esc(orderStore?.shortName || "Campus")} (${esc(order.pincode || "")}) · ${esc(order.pickupName)}</div>
         <div class="muted" style="font-size:0.8rem;">${esc(order.customerName)} · Room ${esc(order.room)} · Payment: <strong>${esc(order.paymentStatus)}</strong></div>
       </div>
       ${trackerHtml}
@@ -711,7 +863,7 @@
         ${order.items.map(i => `<div class="bill-row"><span>${i.qty}× ${esc(i.name)}</span><span>${fmtINR(i.qty * i.price)}</span></div>`).join("")}
         <div class="bill-row total"><span>Total (${esc(order.paymentMethod)})</span><span>${fmtINR(order.total)}</span></div>
       </div>
-      ${order.status === "Reserved" ? `<button class="btn-outline-danger btn-block btn-sm" type="button" id="cancelMyOrderBtn">Cancel Reservation (Before 3 PM)</button>` : ""}
+      ${order.status === "Reserved" ? `<button class="btn-outline-danger btn-block btn-sm" type="button" id="cancelMyOrderBtn">Cancel Reservation (Before Cutoff)</button>` : ""}
       <div style="margin-top:14px;">
         <div style="font-size:0.72rem;font-weight:800;color:var(--muted);margin-bottom:6px;">RECENT DEMO PASSES</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">${myRecent}</div>
@@ -744,19 +896,58 @@
   }
 
   /* ------------------------------------------------------------------------
-     Pickup Modal
+     Campus Store & Pincode Finder Modal
      ------------------------------------------------------------------------ */
   function openPickupModal() {
     $("#pickupModal").classList.remove("hidden");
-    $("#pickupOptionsList").innerHTML = state.pickupPoints.map(p => `
-      <button type="button" class="pickup-opt-btn ${p.id === ui.selectedPickupId ? "active" : ""}" data-pick-modal="${esc(p.id)}">
-        <div>
-          <strong style="display:block;">${esc(p.name)}</strong>
-          <span class="muted" style="font-size:0.8rem;">${esc(p.window)} · ${esc(p.staff)}</span>
-        </div>
-        <span style="color:var(--orange);font-weight:800;">${p.id === ui.selectedPickupId ? "Selected" : "Select"}</span>
-      </button>
-    `).join("");
+    renderCampusFinderModal();
+  }
+
+  function renderCampusFinderModal(statusHtml = "") {
+    $("#modalAddressInput").value = ui.activeAddress;
+    $("#modalPincodeInput").value = ui.activePincode;
+    $("#modalPinResult").innerHTML = statusHtml;
+
+    $("#campusStoresList").innerHTML = state.stores.filter(s => s.status === "Active").map(s => {
+      const isCur = s.id === ui.activeStoreId;
+      const count = getStoreMenuItems(s).filter(i => i.available).length;
+      return `
+        <button type="button" class="pickup-opt-btn ${isCur ? "active" : ""}" data-choose-store-pin="${esc(s.pincodes[0])}">
+          <div>
+            <strong style="display:block;">${esc(s.collegeName)} <span class="store-pin-chip">${esc(s.pincodes.join(", "))}</span></strong>
+            <span class="muted" style="font-size:0.78rem;">Partner: ${esc(s.kitchenName)} · ${count} item${count === 1 ? "" : "s"} live · Pickup ${esc(s.pickupWindow)}</span>
+          </div>
+          <span style="color:var(--orange);font-weight:800;font-size:0.82rem;">${isCur ? "Active" : "Switch"}</span>
+        </button>
+      `;
+    }).join("");
+
+    const store = getActiveStore();
+    const pickSec = $("#modalPickupSection");
+    if (store) {
+      pickSec.classList.remove("hidden");
+      $("#modalPickupStoreName").textContent = store.shortName.toUpperCase();
+      $("#pickupOptionsList").innerHTML = store.pickupPoints.map(p => `
+        <button type="button" class="pickup-opt-btn ${p.id === ui.selectedPickupId ? "active" : ""}" data-pick-modal="${esc(p.id)}">
+          <div>
+            <strong style="display:block;">${esc(p.name)}</strong>
+            <span class="muted" style="font-size:0.8rem;">${esc(p.window)} · ${esc(p.staff)}</span>
+          </div>
+          <span style="color:var(--orange);font-weight:800;">${p.id === ui.selectedPickupId ? "Selected" : "Select"}</span>
+        </button>
+      `).join("");
+    } else {
+      pickSec.classList.add("hidden");
+    }
+
+    $$("[data-choose-store-pin]").forEach(btn => {
+      btn.onclick = () => {
+        const matched = applyPincode(btn.dataset.chooseStorePin, $("#modalAddressInput").value.trim());
+        if (matched) {
+          renderCampusFinderModal(`<div class="scan-result ok" style="margin-top:0;">✓ Mapped to ${esc(matched.collegeName)} — showing ${getStoreMenuItems(matched).filter(i => i.available).length} available items.</div>`);
+        }
+      };
+    });
     $$("[data-pick-modal]").forEach(btn => {
       btn.onclick = () => {
         ui.selectedPickupId = btn.dataset.pickModal;
@@ -764,7 +955,7 @@
         renderHeader();
         renderPickupPreview();
         renderCartDrawer();
-        showToast(`Pickup set to ${getSelectedPickup().name}`, "success");
+        showToast(`Pickup desk set to ${getSelectedPickup().name}`, "success");
       };
     });
   }
@@ -775,6 +966,12 @@
   function openAuthModal(tab = "customer") {
     ui.activeAuthTab = tab;
     $("#authErrorBox").classList.add("hidden");
+    const storeSel = $("#restStoreSelectInput");
+    if (storeSel) {
+      storeSel.innerHTML = state.stores.map(s =>
+        `<option value="${esc(s.id)}">${esc(s.collegeName)} (${esc(s.pincodes[0])})</option>`
+      ).join("");
+    }
     $("#authModal").classList.remove("hidden");
     switchAuthTab(tab);
   }
@@ -817,18 +1014,19 @@
       if (state.users.some(u => u.role === "customer" && u.phone === phone)) {
         return showAuthError("An account with this mobile already exists. Switch to Sign In.");
       }
-      const user = { role: "customer", name, phone, pass, hostel, room: "" };
+      const user = { role: "customer", name, phone, pass, hostel, room: "", pincode: ui.activePincode };
       state.users.push(user);
       saveState();
-      saveSession({ role: "customer", name, phone, hostel, room: "" });
+      saveSession({ role: "customer", name, phone, hostel, room: "", pincode: ui.activePincode });
       closeAuthModal();
       showToast(`Welcome, ${name}! Account created.`, "success");
       setView("customer");
     } else {
       const found = state.users.find(u => u.role === "customer" && u.phone === phone);
       if (found && found.pass !== pass) return showAuthError("Incorrect password for this customer account.");
-      const userObj = found || { role: "customer", name: "Student " + phone.slice(-4), phone, hostel: "Hostel Block A", room: "" };
-      saveSession({ role: "customer", name: userObj.name, phone: userObj.phone, hostel: userObj.hostel, room: userObj.room });
+      const userObj = found || { role: "customer", name: "Student " + phone.slice(-4), phone, hostel: "Hostel Block A", room: "", pincode: ui.activePincode };
+      saveSession({ role: "customer", name: userObj.name, phone: userObj.phone, hostel: userObj.hostel, room: userObj.room, pincode: userObj.pincode });
+      if (userObj.pincode) applyPincode(userObj.pincode);
       closeAuthModal();
       showToast(`Signed in as ${userObj.name}`, "success");
       setView("customer");
@@ -842,6 +1040,7 @@
 
     if (ui.restAuthMode === "signup") {
       const bizName = $("#restBizNameInput").value.trim();
+      const storeId = $("#restStoreSelectInput").value || state.stores[0].id;
       if (!bizName) return showAuthError("Enter your kitchen or restaurant name.");
       if (pass.length < 4) return showAuthError("Choose a password with at least 4 characters.");
       const newPartner = {
@@ -850,13 +1049,14 @@
         email: id,
         phone: id.replace(/\D/g, ""),
         pass,
-        kitchenId: bizName.toLowerCase().replace(/[^a-z0-9]+/g, "-")
+        kitchenId: bizName.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+        storeId
       };
       state.users.push(newPartner);
       saveState();
-      saveSession({ role: "restaurant", name: bizName, email: id, kitchenId: newPartner.kitchenId });
+      saveSession({ role: "restaurant", name: bizName, email: id, kitchenId: newPartner.kitchenId, storeId });
       closeAuthModal();
-      showToast(`Registered ${bizName}! Welcome to Partner Portal.`, "success");
+      showToast(`Registered ${bizName} for ${getStoreById(storeId)?.shortName || "campus"}!`, "success");
       setView("restaurant");
     } else {
       const found = state.users.find(u =>
@@ -865,7 +1065,7 @@
         u.pass === pass
       );
       if (!found) return showAuthError("Invalid restaurant credentials. Check your email/mobile and password.");
-      saveSession({ role: "restaurant", name: found.name, email: found.email, kitchenId: found.kitchenId });
+      saveSession({ role: "restaurant", name: found.name, email: found.email, kitchenId: found.kitchenId, storeId: found.storeId || "iit-bombay" });
       closeAuthModal();
       showToast(`Partner portal unlocked for ${found.name}`, "success");
       setView("restaurant");
@@ -896,7 +1096,15 @@
   /* ------------------------------------------------------------------------
      Pickup Scanner Component (Shared by Restaurant & Admin)
      ------------------------------------------------------------------------ */
-  function buildScannerPanel(containerId) {
+  function buildScannerChipsHtml(containerId, list) {
+    return list.map(o => `
+      <button type="button" class="chip" data-quick-scan="${esc(o.id)}" data-scan-target="${containerId}">
+        ${esc(o.id)} · <span class="status-pill ${getStatusClass(o.status)}" style="padding:1px 6px;">${esc(o.status)}</span>
+      </button>
+    `).join("");
+  }
+
+  function buildScannerPanel(containerId, scopedOrders) {
     return `
       <div class="panel-card">
         <div class="scanner-box">
@@ -911,20 +1119,12 @@
           <div style="margin-top:18px;text-align:left;">
             <div style="font-size:0.74rem;font-weight:800;color:var(--muted);margin-bottom:8px;">QUICK TAP — ACTIVE CODES</div>
             <div id="${containerId}Chips" style="display:flex;flex-wrap:wrap;gap:8px;">
-              ${buildScannerChipsHtml(containerId)}
+              ${buildScannerChipsHtml(containerId, scopedOrders)}
             </div>
           </div>
         </div>
       </div>
     `;
-  }
-
-  function buildScannerChipsHtml(containerId) {
-    return state.orders.map(o => `
-      <button type="button" class="chip" data-quick-scan="${esc(o.id)}" data-scan-target="${containerId}">
-        ${esc(o.id)} · <span class="status-pill ${getStatusClass(o.status)}" style="padding:1px 6px;">${esc(o.status)}</span>
-      </button>
-    `).join("");
   }
 
   function bindScannerChips(containerId, verifyFn) {
@@ -933,7 +1133,7 @@
     });
   }
 
-  function bindScannerPanel(containerId) {
+  function bindScannerPanel(containerId, getOrdersFn) {
     const input = $(`#${containerId}Input`);
     const btn = $(`#${containerId}Btn`);
     const out = $(`#${containerId}Result`);
@@ -965,12 +1165,11 @@
       out.innerHTML = `<div class="scan-result ok">✓ VERIFIED &amp; HANDED OVER — ${esc(order.id)} for ${esc(order.customerName)}: ${esc(order.items.map(i => `${i.qty}× ${i.name}`).join(", "))}</div>`;
       const chipsWrap = $(`#${containerId}Chips`);
       if (chipsWrap) {
-        chipsWrap.innerHTML = buildScannerChipsHtml(containerId);
+        chipsWrap.innerHTML = buildScannerChipsHtml(containerId, getOrdersFn());
         bindScannerChips(containerId, verify);
       }
       showToast(`${order.id} marked Collected!`, "success");
       renderHeader();
-      renderMenuGrid();
       if (ui.view === "restaurant") renderRestKpis();
       if (ui.view === "admin") renderAdminKpis();
     };
@@ -981,21 +1180,24 @@
   }
 
   /* ------------------------------------------------------------------------
-     Restaurant Partner Dashboard
+     Restaurant Partner Dashboard (Scoped to Partner's College Store)
      ------------------------------------------------------------------------ */
   function renderRestKpis() {
-    const activeOrders = state.orders.filter(o => o.status !== "Cancelled");
-    const totalBatchPortions = state.menuItems.reduce((s, m) => s + Number(m.batchBooked || 0), 0);
+    const store = getPartnerStore();
+    const storeItems = getStoreMenuItems(store);
+    const storeOrders = state.orders.filter(o => o.storeId === store.id);
+    const activeOrders = storeOrders.filter(o => o.status !== "Cancelled");
+    const totalBatchPortions = storeItems.reduce((s, m) => s + Number(m.batchBooked || 0), 0);
     const totalOrderPortions = activeOrders.reduce((s, o) => s + o.items.reduce((a, i) => a + i.qty, 0), 0);
-    const estPayout = state.menuItems.reduce((s, m) => s + Number(m.batchBooked || 0) * Number(m.kitchenPayout || state.settings.defaultKitchenPayout), 0);
-    const readyCount = state.orders.filter(o => o.status === "Ready").length;
-    const collectedCount = state.orders.filter(o => o.status === "Collected").length;
+    const estPayout = storeItems.reduce((s, m) => s + Number(m.batchBooked || 0) * Number(m.kitchenPayout || 47), 0);
+    const readyCount = storeOrders.filter(o => o.status === "Ready").length;
+    const collectedCount = storeOrders.filter(o => o.status === "Collected").length;
 
     $("#restKpiGrid").innerHTML = `
       <div class="kpi-card accent">
-        <div class="kpi-label">Total Batch Portions</div>
+        <div class="kpi-label">Batch Portions · ${esc(store.shortName)}</div>
         <div class="kpi-value">${totalBatchPortions}</div>
-        <div class="kpi-foot">${totalOrderPortions} in live pickup queue (${activeOrders.length} orders)</div>
+        <div class="kpi-foot">${totalOrderPortions} in live queue (${activeOrders.length} orders) · PIN ${esc(store.pincodes[0])}</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Est. Full-Batch Payout</div>
@@ -1005,7 +1207,7 @@
       <div class="kpi-card">
         <div class="kpi-label">Ready for Dispatch</div>
         <div class="kpi-value">${readyCount}</div>
-        <div class="kpi-foot">Dispatch target 7:15 PM</div>
+        <div class="kpi-foot">Window: ${esc(store.pickupWindow)}</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Reconciled Pickups</div>
@@ -1016,7 +1218,10 @@
   }
 
   function renderRestaurantView() {
-    $("#restDashTitle").textContent = session?.name || state.settings.activeKitchenName;
+    const store = getPartnerStore();
+    const storeItems = getStoreMenuItems(store);
+    const storeOrders = state.orders.filter(o => o.storeId === store.id);
+    $("#restDashTitle").textContent = `${session?.name || store.kitchenName} — ${store.collegeName} (${store.pincodes.join(", ")})`;
     $$("[data-rest-tab]").forEach(t => t.classList.toggle("active", t.dataset.restTab === ui.restTab));
     renderRestKpis();
 
@@ -1025,11 +1230,11 @@
       content.innerHTML = `
         <div class="panel-card">
           <div class="panel-head">
-            <h3>Confirmed Production Sheet · Tonight's Dinner</h3>
+            <h3>Confirmed Production Sheet · ${esc(store.shortName)}</h3>
             <button class="btn-primary btn-sm" type="button" id="batchConfirmAllBtn">Confirm All Reserved Orders</button>
           </div>
           <div class="production-grid">
-            ${state.menuItems.map(m => {
+            ${storeItems.map(m => {
               const grams = parseInt(m.portion, 10);
               const netLabel = !isNaN(grams)
                 ? `~${((m.batchBooked * grams) / 1000).toFixed(1)} kg net`
@@ -1050,20 +1255,20 @@
       `;
       $("#batchConfirmAllBtn").onclick = () => {
         let count = 0;
-        state.orders.forEach(o => { if (o.status === "Reserved") { o.status = "Confirmed"; count++; } });
+        storeOrders.forEach(o => { if (o.status === "Reserved") { o.status = "Confirmed"; count++; } });
         saveState();
-        showToast(count ? `Confirmed ${count} reserved orders for cooking!` : "No reserved orders pending.", "success");
+        showToast(count ? `Confirmed ${count} orders for ${store.shortName}!` : "No reserved orders pending.", "success");
         renderRestaurantView();
       };
     } else if (ui.restTab === "orders") {
       content.innerHTML = `
         <div class="panel-card">
-          <div class="panel-head"><h3>Incoming Order Queue</h3></div>
+          <div class="panel-head"><h3>Order Queue · ${esc(store.shortName)} (${esc(store.pincodes[0])})</h3></div>
           <div class="table-wrap">
             <table class="data-table">
               <thead><tr><th>Code</th><th>Student</th><th>Items</th><th>Pickup</th><th>Payment</th><th>Status</th></tr></thead>
               <tbody>
-                ${state.orders.map(o => `
+                ${storeOrders.length ? storeOrders.map(o => `
                   <tr>
                     <td><strong>${esc(o.id)}</strong></td>
                     <td>${esc(o.customerName)}<br/><span class="muted" style="font-size:0.74rem;">${esc(o.room)}</span></td>
@@ -1076,7 +1281,7 @@
                       </select>
                     </td>
                   </tr>
-                `).join("")}
+                `).join("") : `<tr><td colspan="6" class="muted" style="text-align:center;padding:24px;">No orders yet for ${esc(store.shortName)}.</td></tr>`}
               </tbody>
             </table>
           </div>
@@ -1085,72 +1290,75 @@
       $$("[data-order-status]").forEach(sel => {
         sel.onchange = () => {
           const order = state.orders.find(o => o.id === sel.dataset.orderStatus);
-          if (order) {
-            order.status = sel.value;
-            saveState();
-            showToast(`${order.id} updated to ${sel.value}`, "success");
-            renderRestKpis();
-          }
+          if (order) { order.status = sel.value; saveState(); showToast(`${order.id} updated to ${sel.value}`, "success"); renderRestKpis(); }
         };
       });
     } else if (ui.restTab === "scanner") {
-      content.innerHTML = buildScannerPanel("restScan");
-      bindScannerPanel("restScan");
+      content.innerHTML = buildScannerPanel("restScan", storeOrders);
+      bindScannerPanel("restScan", () => state.orders.filter(o => o.storeId === store.id));
     } else if (ui.restTab === "menu") {
       content.innerHTML = `
         <div class="panel-card">
-          <div class="panel-head"><h3>Your Dishes &amp; Availability</h3></div>
+          <div class="panel-head"><h3>Dishes Served at ${esc(store.collegeName)} (${esc(store.pincodes[0])})</h3></div>
           <div class="table-wrap">
             <table class="data-table">
-              <thead><tr><th>Dish</th><th>Portion</th><th>Student Price</th><th>Your Payout</th><th>Availability</th></tr></thead>
+              <thead><tr><th>Dish</th><th>Portion</th><th>Student Price</th><th>Your Payout</th><th>Available at Campus</th></tr></thead>
               <tbody>
-                ${state.menuItems.map(m => `
-                  <tr>
-                    <td><strong>${esc(m.name)}</strong></td>
-                    <td>${esc(m.portion)}</td>
-                    <td>${fmtINR(m.price)}</td>
-                    <td>${fmtINR(m.kitchenPayout)}</td>
-                    <td>
-                      <button type="button" class="btn-secondary btn-sm" data-toggle-avail="${esc(m.id)}">
-                        ${m.available ? "● Available" : "○ Sold Out"}
-                      </button>
-                    </td>
-                  </tr>
-                `).join("")}
+                ${state.menuItems.map(m => {
+                  const enabled = store.availableItemIds.includes(m.id);
+                  return `
+                    <tr>
+                      <td><strong>${esc(m.name)}</strong></td>
+                      <td>${esc(m.portion)}</td>
+                      <td>${fmtINR(m.price)}</td>
+                      <td>${fmtINR(m.kitchenPayout)}</td>
+                      <td>
+                        <button type="button" class="btn-secondary btn-sm" data-partner-toggle="${esc(m.id)}">
+                          ${enabled ? "● Live here" : "○ Hidden"}
+                        </button>
+                      </td>
+                    </tr>
+                  `;
+                }).join("")}
               </tbody>
             </table>
           </div>
         </div>
         <div class="panel-card">
-          <div class="panel-head"><h3>Submit Bulk Quote (30 / 60 / 100 Portions)</h3></div>
+          <div class="panel-head"><h3>Submit Bulk Quote for ${esc(store.shortName)}</h3></div>
           <form id="restQuoteForm" class="two-col-form">
             <div class="field"><label>Dish Name (150 g spec)</label><input id="qItemName" required placeholder="e.g. Shahi Paneer Masala" /></div>
             <div class="field"><label>Max Daily Capacity</label><input id="qMaxCap" type="number" min="20" value="100" required /></div>
             <div class="field"><label>Rate @ 30 portions (₹)</label><input id="qRate30" type="number" value="50" required /></div>
             <div class="field"><label>Rate @ 60 portions (₹)</label><input id="qRate60" type="number" value="46" required /></div>
             <div class="field"><label>Rate @ 100 portions (₹)</label><input id="qRate100" type="number" value="42" required /></div>
-            <div class="field"><label>Order Cutoff Time</label><input id="qCutoff" value="3:00 PM" required /></div>
+            <div class="field"><label>Order Cutoff Time</label><input id="qCutoff" value="${esc(store.cutoffTime)}" required /></div>
             <div style="grid-column:1 / -1;"><button class="btn-primary btn-sm" type="submit">Submit Quote to Admin</button></div>
           </form>
         </div>
       `;
-      $$("[data-toggle-avail]").forEach(b => {
+      $$("[data-partner-toggle]").forEach(b => {
         b.onclick = () => {
-          const item = state.menuItems.find(m => m.id === b.dataset.toggleAvail);
-          if (item) {
-            item.available = !item.available;
-            saveState();
-            renderMenuGrid();
-            renderRestaurantView();
-            showToast(`${item.name} marked ${item.available ? "Available" : "Sold Out"}`, "info");
+          const id = b.dataset.partnerToggle;
+          const idx = store.availableItemIds.indexOf(id);
+          if (idx >= 0) store.availableItemIds.splice(idx, 1);
+          else {
+            store.availableItemIds.push(id);
+            if (!store.batchCounts) store.batchCounts = {};
+            if (store.batchCounts[id] === undefined) store.batchCounts[id] = 0;
           }
+          saveState();
+          renderMenuGrid();
+          renderRestaurantView();
+          showToast(`Updated campus catalog for ${store.shortName}`, "success");
         };
       });
       $("#restQuoteForm").onsubmit = e => {
         e.preventDefault();
         state.quotes.unshift({
           id: "QT-" + Math.floor(200 + Math.random() * 799),
-          kitchenName: session?.name || "Partner Kitchen",
+          storeId: store.id,
+          kitchenName: session?.name || store.kitchenName,
           itemName: $("#qItemName").value.trim(),
           rate30: Number($("#qRate30").value),
           rate60: Number($("#qRate60").value),
@@ -1169,27 +1377,27 @@
   }
 
   /* ------------------------------------------------------------------------
-     Admin Command Center + Unit Economics Simulator
+     Admin Command Center + Multi-College Stores & Pincodes Manager
      ------------------------------------------------------------------------ */
   function renderAdminKpis() {
     const active = state.orders.filter(o => o.status !== "Cancelled");
     const revenue = active.reduce((s, o) => s + o.total, 0);
-    const totalPortions = active.reduce((s, o) => s + o.items.reduce((a, i) => a + i.qty, 0), 0);
-    const uniqueStudents = new Set(active.map(o => o.customerPhone)).size;
+    const liveStores = state.stores.filter(s => s.status === "Active").length;
+    const totalPins = state.stores.reduce((s, st) => s + (st.pincodes?.length || 0), 0);
     const collected = state.orders.filter(o => o.status === "Collected").length;
-    const pendingQuotes = state.quotes.filter(q => q.status === "Pending Review").length;
+    const requests = (state.campusRequests || []).length;
 
     $("#adminIdentityLabel").textContent = session?.phone || state.adminAuth.phone;
     $("#adminKpiGrid").innerHTML = `
       <div class="kpi-card accent">
-        <div class="kpi-label">Demo Order GMV</div>
+        <div class="kpi-label">Multi-Campus GMV</div>
         <div class="kpi-value">${fmtINR(revenue)}</div>
-        <div class="kpi-foot">${active.length} active · ${totalPortions} portions</div>
+        <div class="kpi-foot">${active.length} active orders across ${liveStores} live stores</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Unique Students</div>
-        <div class="kpi-value">${uniqueStudents}</div>
-        <div class="kpi-foot">Distinct phone records</div>
+        <div class="kpi-label">Live College Stores</div>
+        <div class="kpi-value">${liveStores} <span style="font-size:0.9rem;color:var(--muted);">/ ${state.stores.length}</span></div>
+        <div class="kpi-foot">${totalPins} mapped pincodes</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Collected Orders</div>
@@ -1197,9 +1405,9 @@
         <div class="kpi-foot">Reconciled via QR pass</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Pending Kitchen Quotes</div>
-        <div class="kpi-value">${pendingQuotes}</div>
-        <div class="kpi-foot">Flagship batch: ${state.menuItems[0]?.batchBooked || 0}/${state.settings.batchTripCap}</div>
+        <div class="kpi-label">New Campus Requests</div>
+        <div class="kpi-value">${requests}</div>
+        <div class="kpi-foot">From unmapped pincodes</div>
       </div>
     `;
   }
@@ -1258,40 +1466,51 @@
     const content = $("#adminTabContent");
 
     if (ui.adminTab === "orders") {
+      const filteredOrders = ui.adminStoreFilter === "all"
+        ? state.orders
+        : state.orders.filter(o => o.storeId === ui.adminStoreFilter);
+
       content.innerHTML = `
         <div class="panel-card">
           <div class="panel-head">
             <h3>All Reservations &amp; Orders</h3>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <select class="mini-select" id="adminStoreFilterSelect">
+                <option value="all" ${ui.adminStoreFilter === "all" ? "selected" : ""}>All College Stores</option>
+                ${state.stores.map(s => `<option value="${esc(s.id)}" ${ui.adminStoreFilter === s.id ? "selected" : ""}>${esc(s.shortName)} (${esc(s.pincodes[0])})</option>`).join("")}
+              </select>
               <button class="btn-secondary btn-sm" type="button" id="adminConfirmAllBtn">Confirm All Reserved</button>
               <button class="btn-outline-danger btn-sm" type="button" id="adminFailBatchBtn">Simulate Missed Minimum</button>
             </div>
           </div>
           <div class="table-wrap">
             <table class="data-table">
-              <thead><tr><th>Code</th><th>Customer</th><th>Phone</th><th>Items</th><th>Total</th><th>Pickup</th><th>Payment</th><th>Status</th></tr></thead>
+              <thead><tr><th>Code</th><th>Campus / PIN</th><th>Customer</th><th>Items</th><th>Total</th><th>Payment</th><th>Status</th></tr></thead>
               <tbody>
-                ${state.orders.map(o => `
-                  <tr>
-                    <td><strong>${esc(o.id)}</strong></td>
-                    <td>${esc(o.customerName)}<br/><span class="muted" style="font-size:0.74rem;">Room ${esc(o.room)}</span></td>
-                    <td>${esc(o.customerPhone)}</td>
-                    <td>${esc(o.items.map(i => `${i.qty}× ${i.name}`).join(", "))}</td>
-                    <td><strong>${fmtINR(o.total)}</strong></td>
-                    <td>${esc(o.pickupName)}</td>
-                    <td>${esc(o.paymentStatus)}</td>
-                    <td>
-                      <select class="mini-select" data-admin-status="${esc(o.id)}">
-                        ${STATUS_FLOW.map(s => `<option value="${s}" ${o.status === s ? "selected" : ""}>${s}</option>`).join("")}
-                      </select>
-                    </td>
-                  </tr>
-                `).join("")}
+                ${filteredOrders.map(o => {
+                  const st = getStoreById(o.storeId);
+                  return `
+                    <tr>
+                      <td><strong>${esc(o.id)}</strong></td>
+                      <td><strong>${esc(st?.shortName || "—")}</strong><br/><span class="muted" style="font-size:0.74rem;">PIN ${esc(o.pincode || "")}</span></td>
+                      <td>${esc(o.customerName)}<br/><span class="muted" style="font-size:0.74rem;">${esc(o.customerPhone)}</span></td>
+                      <td>${esc(o.items.map(i => `${i.qty}× ${i.name}`).join(", "))}</td>
+                      <td><strong>${fmtINR(o.total)}</strong></td>
+                      <td>${esc(o.paymentStatus)}</td>
+                      <td>
+                        <select class="mini-select" data-admin-status="${esc(o.id)}">
+                          ${STATUS_FLOW.map(s => `<option value="${s}" ${o.status === s ? "selected" : ""}>${s}</option>`).join("")}
+                        </select>
+                      </td>
+                    </tr>
+                  `;
+                }).join("")}
               </tbody>
             </table>
           </div>
         </div>
       `;
+      $("#adminStoreFilterSelect").onchange = e => { ui.adminStoreFilter = e.target.value; renderAdminView(); };
       $$("[data-admin-status]").forEach(sel => {
         sel.onchange = () => {
           const order = state.orders.find(o => o.id === sel.dataset.adminStatus);
@@ -1308,14 +1527,14 @@
       });
       $("#adminConfirmAllBtn").onclick = () => {
         let c = 0;
-        state.orders.forEach(o => { if (o.status === "Reserved") { o.status = "Confirmed"; c++; } });
+        filteredOrders.forEach(o => { if (o.status === "Reserved") { o.status = "Confirmed"; c++; } });
         saveState();
         showToast(c ? `Confirmed ${c} orders.` : "Nothing to confirm.", "success");
         renderAdminView();
       };
       $("#adminFailBatchBtn").onclick = () => {
         let c = 0;
-        state.orders.forEach(o => {
+        filteredOrders.forEach(o => {
           if (o.status === "Reserved") {
             o.status = "Cancelled";
             o.paymentStatus = o.paymentMethod === "Pay at Pickup" ? "No Charge" : "Refund Initiated (Demo)";
@@ -1323,12 +1542,165 @@
           }
         });
         saveState();
-        showToast(c ? `Simulated missed batch: cancelled ${c} reserved orders.` : "No Reserved orders to cancel.", "info");
+        showToast(c ? `Simulated missed batch: cancelled ${c} orders.` : "No Reserved orders to cancel.", "info");
+        renderAdminView();
+      };
+    } else if (ui.adminTab === "stores") {
+      content.innerHTML = `
+        <div class="panel-card">
+          <div class="panel-head"><h3>College Stores &amp; Pincode Routing</h3></div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>College Store</th><th>Mapped Pincode(s)</th><th>Partner Kitchen</th><th>Window</th><th>Live Items</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody>
+                ${state.stores.map(s => `
+                  <tr>
+                    <td><strong>${esc(s.collegeName)}</strong><br/><span class="muted" style="font-size:0.74rem;">${esc(s.city)} · ${s.pickupPoints.length} pickup desks</span></td>
+                    <td>${s.pincodes.map(p => `<span class="store-pin-chip" style="margin:0 4px 2px 0;">${esc(p)}</span>`).join("")}</td>
+                    <td>${esc(s.kitchenName)}</td>
+                    <td>${esc(s.cutoffTime)} → ${esc(s.pickupWindow.split("–")[0].trim())}</td>
+                    <td><strong>${s.availableItemIds.length}</strong> / ${state.menuItems.length}</td>
+                    <td><span class="status-pill ${s.status === "Active" ? "st-collected" : "st-cancelled"}">${esc(s.status)}</span></td>
+                    <td style="display:flex;gap:6px;flex-wrap:wrap;">
+                      <button class="btn-secondary btn-sm" type="button" data-store-toggle="${esc(s.id)}">${s.status === "Active" ? "Pause" : "Activate"}</button>
+                      <button class="btn-ghost-orange btn-sm" type="button" data-preview-store="${esc(s.pincodes[0])}">Preview</button>
+                    </td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-head">
+            <h3>Pincode-Wise Item Availability Matrix</h3>
+            <span class="muted" style="font-size:0.82rem;">Check / uncheck items to control what students see at each pincode</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Dish</th>
+                  ${state.stores.map(s => `<th style="text-align:center;">${esc(s.shortName)}<br/><span style="font-weight:600;color:var(--orange);">${esc(s.pincodes[0])}</span></th>`).join("")}
+                </tr>
+              </thead>
+              <tbody>
+                ${state.menuItems.map(m => `
+                  <tr>
+                    <td><strong>${esc(m.name)}</strong> (${fmtINR(m.price)})</td>
+                    ${state.stores.map(s => {
+                      const on = s.availableItemIds.includes(m.id);
+                      return `<td style="text-align:center;"><input type="checkbox" class="matrix-check" data-matrix-store="${esc(s.id)}" data-matrix-item="${esc(m.id)}" ${on ? "checked" : ""} /></td>`;
+                    }).join("")}
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-head"><h3>Add New College Store (Map Pincode → Kitchen)</h3></div>
+          <form id="addStoreForm" class="two-col-form">
+            <div class="field"><label>College / Campus Name</label><input id="nsCollege" required placeholder="e.g. NIT Trichy · Campus Store" /></div>
+            <div class="field"><label>City</label><input id="nsCity" required placeholder="e.g. Tiruchirappalli" /></div>
+            <div class="field"><label>Mapped Pincode(s) (comma-separated)</label><input id="nsPincodes" required placeholder="e.g. 620015" /></div>
+            <div class="field"><label>Assigned Partner Kitchen</label><input id="nsKitchen" required placeholder="e.g. Cauvery Spice Kitchen" /></div>
+            <div class="field"><label>Primary Hostel Pickup Gate</label><input id="nsGate" required placeholder="e.g. Amber Hostel Gate" /></div>
+            <div class="field"><label>Cutoff / Pickup Window</label><input id="nsCutoff" value="3:00 PM" required /></div>
+            <div style="grid-column:1 / -1;"><button class="btn-primary btn-sm" type="submit">+ Launch College Store</button></div>
+          </form>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-head"><h3>Requested Campuses Waitlist (Unmapped Pincodes)</h3></div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>ID</th><th>Pincode</th><th>College</th><th>Contact</th><th>Requested On</th></tr></thead>
+              <tbody>
+                ${(state.campusRequests || []).length ? state.campusRequests.map(r => `
+                  <tr>
+                    <td><strong>${esc(r.id)}</strong></td>
+                    <td><span class="store-pin-chip" style="margin:0;">${esc(r.pincode)}</span></td>
+                    <td>${esc(r.collegeName)}</td>
+                    <td>${esc(r.contact)}</td>
+                    <td>${esc(r.requestedAt)}</td>
+                  </tr>
+                `).join("") : `<tr><td colspan="5" class="muted" style="text-align:center;padding:20px;">No campus requests yet.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      $$("[data-store-toggle]").forEach(b => {
+        b.onclick = () => {
+          const st = getStoreById(b.dataset.storeToggle);
+          if (st) {
+            st.status = st.status === "Active" ? "Paused" : "Active";
+            saveState();
+            renderAdminView();
+            showToast(`${st.shortName} is now ${st.status}`, "info");
+          }
+        };
+      });
+      $$("[data-preview-store]").forEach(b => {
+        b.onclick = () => { applyPincode(b.dataset.previewStore); setView("customer"); };
+      });
+      $$("[data-matrix-store]").forEach(cb => {
+        cb.onchange = () => {
+          const st = getStoreById(cb.dataset.matrixStore);
+          const itemId = cb.dataset.matrixItem;
+          if (!st) return;
+          if (cb.checked) {
+            if (!st.availableItemIds.includes(itemId)) st.availableItemIds.push(itemId);
+            if (!st.batchCounts) st.batchCounts = {};
+            if (st.batchCounts[itemId] === undefined) st.batchCounts[itemId] = 0;
+          } else {
+            st.availableItemIds = st.availableItemIds.filter(id => id !== itemId);
+          }
+          saveState();
+          renderAdminView();
+          showToast(`Updated menu mapping for ${st.shortName}`, "success");
+        };
+      });
+      $("#addStoreForm").onsubmit = e => {
+        e.preventDefault();
+        const pins = $("#nsPincodes").value.split(",").map(p => p.replace(/\D/g, "")).filter(p => p.length === 6);
+        if (!pins.length) { showToast("Enter at least one valid 6-digit pincode.", "error"); return; }
+        const full = $("#nsCollege").value.trim();
+        const shortName = full.split("·")[0].trim();
+        const newStore = {
+          id: shortName.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-" + Date.now().toString().slice(-3),
+          collegeName: full,
+          shortName,
+          city: $("#nsCity").value.trim(),
+          pincodes: pins,
+          kitchenName: $("#nsKitchen").value.trim(),
+          cutoffTime: $("#nsCutoff").value.trim(),
+          pickupWindow: "8:00 PM – 8:45 PM",
+          status: "Active",
+          batchMin: 30,
+          batchTripCap: 60,
+          messMenu: [
+            { name: "Steamed Rice", keep: true },
+            { name: "Rotis", keep: true },
+            { name: "Yellow Dal", keep: true },
+            { name: "Mix Veg", keep: false }
+          ],
+          pickupPoints: [{ id: "gate-" + Date.now(), name: $("#nsGate").value.trim(), window: "8:00 PM – 8:40 PM", staff: "Desk #1 · Lead" }],
+          availableItemIds: ["paneer-butter", "dal-makhani", "raita-gulab"],
+          batchCounts: { "paneer-butter": 12, "dal-makhani": 10, "raita-gulab": 8 }
+        };
+        state.stores.push(newStore);
+        saveState();
+        showToast(`Launched ${full} for pincode ${pins.join(", ")}!`, "success");
         renderAdminView();
       };
     } else if (ui.adminTab === "scanner") {
-      content.innerHTML = buildScannerPanel("adminScan");
-      bindScannerPanel("adminScan");
+      content.innerHTML = buildScannerPanel("adminScan", state.orders);
+      bindScannerPanel("adminScan", () => state.orders);
     } else if (ui.adminTab === "simulator") {
       const s = ui.sim;
       const res = calcContribution(s.portions, s);
@@ -1391,13 +1763,6 @@
                 </div>
               </div>
               ${buildEconomicsChartSvg(s)}
-              <div class="bill-summary" style="margin-top:12px;">
-                <div class="bill-row"><span>Student collections (${s.portions} × ${fmtINR(s.price)})</span><span>${fmtINR(res.rev)}</span></div>
-                <div class="bill-row"><span>Kitchen payout (${s.portions} × ${fmtINR(s.payout)})</span><span>−${fmtINR(res.kitchen)}</span></div>
-                <div class="bill-row"><span>Payment &amp; issue allowance (${s.portions} × ${fmtINR(s.varCost)})</span><span>−${fmtINR(res.variable)}</span></div>
-                <div class="bill-row"><span>Delivery (${res.trips} × ${fmtINR(s.tripCost)}) + Staff (${fmtINR(res.staff)})</span><span>−${fmtINR(res.delivery + res.staff)}</span></div>
-                <div class="bill-row total"><span>Contribution (before fixed dev &amp; taxes)</span><span>${fmtINR(res.contribution)}</span></div>
-              </div>
             </div>
           </div>
         </div>
@@ -1415,61 +1780,48 @@
         b.onclick = () => { ui.sim.portions = Number(b.dataset.simPreset); renderAdminView(); };
       });
     } else if (ui.adminTab === "menu") {
+      const targetStore = getStoreById(ui.adminMessStoreId) || state.stores[0];
       content.innerHTML = `
         <div class="panel-card">
-          <div class="panel-head"><h3>Update Tonight's Verified Mess Menu</h3></div>
+          <div class="panel-head">
+            <h3>Update Verified Mess Menu (Per College Store)</h3>
+            <select class="mini-select" id="adminMessStoreSelect">
+              ${state.stores.map(s => `<option value="${esc(s.id)}" ${s.id === targetStore.id ? "selected" : ""}>${esc(s.shortName)} (${esc(s.pincodes[0])})</option>`).join("")}
+            </select>
+          </div>
           <div class="two-col-form">
-            ${state.messMenu.map((m, idx) => `
+            ${targetStore.messMenu.map((m, idx) => `
               <div style="display:flex;gap:8px;align-items:center;">
                 <input type="text" value="${esc(m.name)}" data-mess-idx="${idx}" style="flex:1;padding:9px 12px;border:1.5px solid var(--border-strong);border-radius:10px;" />
                 <button type="button" class="chip ${m.keep ? "" : "active"}" data-mess-toggle="${idx}">${m.keep ? "Keep" : "Replace"}</button>
               </div>
             `).join("")}
           </div>
-          <button class="btn-primary btn-sm" style="margin-top:14px;" id="saveMessBtn" type="button">Save Mess Menu to Storefront</button>
+          <button class="btn-primary btn-sm" style="margin-top:14px;" id="saveMessBtn" type="button">Save Mess Menu for ${esc(targetStore.shortName)}</button>
         </div>
         <div class="panel-card">
-          <div class="panel-head"><h3>Add New Menu Side</h3></div>
+          <div class="panel-head"><h3>Add New Master Catalog Dish</h3></div>
           <form id="adminAddDishForm" class="two-col-form">
             <div class="field"><label>Dish Name</label><input id="newDishName" required placeholder="e.g. Palak Paneer" /></div>
             <div class="field"><label>Portion</label><input id="newDishPortion" value="150 g" required /></div>
             <div class="field"><label>Student Price (₹)</label><input id="newDishPrice" type="number" value="59" required /></div>
             <div class="field"><label>Kitchen Payout (₹)</label><input id="newDishPayout" type="number" value="46" required /></div>
             <div class="field" style="grid-column:1 / -1;"><label>Short Appetizing Description</label><input id="newDishDesc" required placeholder="Creamy spinach gravy with fresh soft cottage cheese cubes." /></div>
-            <div style="grid-column:1 / -1;"><button class="btn-primary btn-sm" type="submit">+ Add Side to Menu</button></div>
+            <div style="grid-column:1 / -1;"><button class="btn-primary btn-sm" type="submit">+ Add Dish &amp; Enable on Active Store</button></div>
           </form>
         </div>
-        <div class="panel-card">
-          <div class="panel-head"><h3>Manage Existing Dishes</h3></div>
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead><tr><th>Dish</th><th>Price</th><th>Payout</th><th>Booked</th><th>Status</th><th>Action</th></tr></thead>
-              <tbody>
-                ${state.menuItems.map(m => `
-                  <tr>
-                    <td><strong>${esc(m.name)}</strong> (${esc(m.portion)})</td>
-                    <td>${fmtINR(m.price)}</td>
-                    <td>${fmtINR(m.kitchenPayout)}</td>
-                    <td>${m.batchBooked}</td>
-                    <td><span class="status-pill ${m.available ? "st-collected" : "st-cancelled"}">${m.available ? "Live" : "Sold Out"}</span></td>
-                    <td><button class="btn-secondary btn-sm" type="button" data-admin-toggle-dish="${esc(m.id)}">${m.available ? "Mark Sold Out" : "Enable"}</button></td>
-                  </tr>
-                `).join("")}
-              </tbody>
-            </table>
-          </div>
-        </div>
       `;
+      $("#adminMessStoreSelect").onchange = e => { ui.adminMessStoreId = e.target.value; renderAdminView(); };
       $("#saveMessBtn").onclick = () => {
-        $$("[data-mess-idx]").forEach(inp => { state.messMenu[Number(inp.dataset.messIdx)].name = inp.value.trim(); });
+        $$("[data-mess-idx]").forEach(inp => { targetStore.messMenu[Number(inp.dataset.messIdx)].name = inp.value.trim(); });
         saveState();
         renderHeroAndMess();
-        showToast("Mess menu updated on homepage!", "success");
+        showToast(`Mess menu saved for ${targetStore.shortName}!`, "success");
       };
       $$("[data-mess-toggle]").forEach(b => {
         b.onclick = () => {
           const i = Number(b.dataset.messToggle);
-          state.messMenu[i].keep = !state.messMenu[i].keep;
+          targetStore.messMenu[i].keep = !targetStore.messMenu[i].keep;
           saveState();
           renderAdminView();
         };
@@ -1477,8 +1829,9 @@
       $("#adminAddDishForm").onsubmit = e => {
         e.preventDefault();
         const name = $("#newDishName").value.trim();
+        const newId = "dish-" + Date.now();
         state.menuItems.push({
-          id: "dish-" + Date.now(),
+          id: newId,
           name,
           portion: $("#newDishPortion").value.trim(),
           price: Number($("#newDishPrice").value),
@@ -1500,39 +1853,38 @@
           batchCap: 60,
           available: true
         });
+        targetStore.availableItemIds.push(newId);
+        if (!targetStore.batchCounts) targetStore.batchCounts = {};
+        targetStore.batchCounts[newId] = 1;
         saveState();
-        renderMenuGrid();
         renderAdminView();
-        showToast(`${name} added to live menu!`, "success");
+        showToast(`${name} added and mapped to ${targetStore.shortName}!`, "success");
       };
-      $$("[data-admin-toggle-dish]").forEach(b => {
-        b.onclick = () => {
-          const d = state.menuItems.find(x => x.id === b.dataset.adminToggleDish);
-          if (d) { d.available = !d.available; saveState(); renderMenuGrid(); renderAdminView(); }
-        };
-      });
     } else if (ui.adminTab === "quotes") {
       content.innerHTML = `
         <div class="panel-card">
           <div class="panel-head"><h3>Partner Kitchen Quotes</h3></div>
           <div class="table-wrap">
             <table class="data-table">
-              <thead><tr><th>Quote ID</th><th>Kitchen</th><th>Item</th><th>30 / 60 / 100 Rate</th><th>Cap</th><th>Status</th><th>Action</th></tr></thead>
+              <thead><tr><th>Quote ID</th><th>College Store</th><th>Kitchen</th><th>Item</th><th>30 / 60 / 100 Rate</th><th>Status</th><th>Action</th></tr></thead>
               <tbody>
-                ${state.quotes.map(q => `
-                  <tr>
-                    <td><strong>${esc(q.id)}</strong></td>
-                    <td>${esc(q.kitchenName)}</td>
-                    <td>${esc(q.itemName)}</td>
-                    <td>${fmtINR(q.rate30)} / ${fmtINR(q.rate60)} / ${fmtINR(q.rate100)}</td>
-                    <td>${q.maxCapacity}</td>
-                    <td><span class="status-pill ${q.status === "Approved" ? "st-collected" : q.status === "Rejected" ? "st-cancelled" : "st-reserved"}">${esc(q.status)}</span></td>
-                    <td style="display:flex;gap:6px;">
-                      <button class="btn-secondary btn-sm" type="button" data-quote-act="Approved" data-quote-id="${esc(q.id)}">Approve</button>
-                      <button class="btn-outline-danger btn-sm" type="button" data-quote-act="Rejected" data-quote-id="${esc(q.id)}">Reject</button>
-                    </td>
-                  </tr>
-                `).join("")}
+                ${state.quotes.map(q => {
+                  const st = getStoreById(q.storeId);
+                  return `
+                    <tr>
+                      <td><strong>${esc(q.id)}</strong></td>
+                      <td>${esc(st?.shortName || "All")}</td>
+                      <td>${esc(q.kitchenName)}</td>
+                      <td>${esc(q.itemName)}</td>
+                      <td>${fmtINR(q.rate30)} / ${fmtINR(q.rate60)} / ${fmtINR(q.rate100)}</td>
+                      <td><span class="status-pill ${q.status === "Approved" ? "st-collected" : q.status === "Rejected" ? "st-cancelled" : "st-reserved"}">${esc(q.status)}</span></td>
+                      <td style="display:flex;gap:6px;">
+                        <button class="btn-secondary btn-sm" type="button" data-quote-act="Approved" data-quote-id="${esc(q.id)}">Approve</button>
+                        <button class="btn-outline-danger btn-sm" type="button" data-quote-act="Rejected" data-quote-id="${esc(q.id)}">Reject</button>
+                      </td>
+                    </tr>
+                  `;
+                }).join("")}
               </tbody>
             </table>
           </div>
@@ -1543,7 +1895,10 @@
           const q = state.quotes.find(x => x.id === b.dataset.quoteId);
           if (q) {
             q.status = b.dataset.quoteAct;
-            if (q.status === "Approved") state.settings.activeKitchenName = q.kitchenName;
+            if (q.status === "Approved" && q.storeId) {
+              const st = getStoreById(q.storeId);
+              if (st) st.kitchenName = q.kitchenName;
+            }
             saveState();
             renderAdminView();
             showToast(`Quote ${q.id} marked ${q.status}`, "success");
@@ -1553,14 +1908,12 @@
     } else if (ui.adminTab === "settings") {
       content.innerHTML = `
         <div class="panel-card">
-          <div class="panel-head"><h3>Pilot &amp; Cutoff Settings</h3></div>
+          <div class="panel-head"><h3>Global Defaults &amp; Reset</h3></div>
           <form id="adminSettingsForm" class="two-col-form">
-            <div class="field"><label>Active Kitchen Name</label><input id="setKitchen" value="${esc(state.settings.activeKitchenName)}" /></div>
-            <div class="field"><label>Cutoff Display Time</label><input id="setCutoff" value="${esc(state.settings.cutoffTimeLabel)}" /></div>
-            <div class="field"><label>Pickup Window</label><input id="setWindow" value="${esc(state.settings.pickupWindowLabel)}" /></div>
-            <div class="field"><label>Batch Minimum (Portions)</label><input id="setMin" type="number" value="${state.settings.batchMin}" /></div>
+            <div class="field"><label>Default Landing Pincode</label><input id="setDefaultPin" value="${esc(state.settings.defaultPincode)}" maxlength="6" /></div>
+            <div class="field"><label>Default Cutoff Label</label><input id="setCutoff" value="${esc(state.settings.cutoffTimeLabel)}" /></div>
             <div style="grid-column:1 / -1;display:flex;gap:10px;flex-wrap:wrap;">
-              <button class="btn-primary btn-sm" type="submit">Save Settings</button>
+              <button class="btn-primary btn-sm" type="submit">Save Defaults</button>
               <button class="btn-outline-danger btn-sm" type="button" id="resetDemoDataBtn">Reset All Demo Data</button>
             </div>
           </form>
@@ -1568,42 +1921,38 @@
       `;
       $("#adminSettingsForm").onsubmit = e => {
         e.preventDefault();
-        state.settings.activeKitchenName = $("#setKitchen").value.trim();
+        state.settings.defaultPincode = $("#setDefaultPin").value.trim().replace(/\D/g, "") || "400076";
         state.settings.cutoffTimeLabel = $("#setCutoff").value.trim();
-        state.settings.pickupWindowLabel = $("#setWindow").value.trim();
-        state.settings.batchMin = Number($("#setMin").value) || 34;
         saveState();
-        renderHeader();
-        renderHeroAndMess();
-        showToast("Settings saved!", "success");
+        showToast("Global defaults saved!", "success");
       };
       $("#resetDemoDataBtn").onclick = () => {
         state = clone(window.CAMPUS_SEED);
         cart = {};
         saveState();
         saveCart();
-        renderAll();
-        showToast("Demo data restored to defaults.", "info");
+        applyPincode(state.settings.defaultPincode);
+        showToast("All campus stores & orders reset to defaults.", "info");
       };
     }
   }
 
   function exportOrdersCsv() {
-    const header = ["Code", "Customer", "Phone", "Room", "Pickup", "Items", "TotalINR", "PaymentMethod", "PaymentStatus", "OrderStatus"];
+    const header = ["Code", "Store", "Pincode", "Customer", "Phone", "Room", "Pickup", "Items", "TotalINR", "PaymentStatus", "OrderStatus"];
     const rows = state.orders.map(o => [
       o.id,
+      getStoreById(o.storeId)?.shortName || o.storeId,
+      o.pincode || "",
       o.customerName,
       o.customerPhone,
       o.room,
       o.pickupName,
       o.items.map(i => `${i.qty}x ${i.name}`).join(" | "),
       o.total,
-      o.paymentMethod,
       o.paymentStatus,
       o.status
     ].map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","));
-    const csv = [header.join(","), ...rows].join("\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const blob = new Blob([[header.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = `swiggy-campus-orders-${new Date().toISOString().slice(0, 10)}.csv`;
@@ -1625,12 +1974,10 @@
   }
 
   function initEvents() {
-    // Scroll shadow
     window.addEventListener("scroll", () => {
       $("#siteHeader").classList.toggle("scrolled", window.scrollY > 12);
     }, { passive: true });
 
-    // Delegate click events for dynamic elements
     document.addEventListener("click", (e) => {
       const addBtn = e.target.closest("[data-add-dish]");
       if (addBtn) { updateCartQty(addBtn.dataset.addDish, 1); return; }
@@ -1647,18 +1994,59 @@
       const authBtn = e.target.closest("[data-open-auth]");
       if (authBtn) { openAuthModal(authBtn.dataset.openAuth); return; }
 
+      const switchPin = e.target.closest("[data-switch-pin]");
+      if (switchPin) { applyPincode(switchPin.dataset.switchPin); return; }
+
       const pickupCard = e.target.closest("[data-select-pickup]");
       if (pickupCard) {
         ui.selectedPickupId = pickupCard.dataset.selectPickup;
         renderHeader();
         renderPickupPreview();
+        renderCartDrawer();
         showToast(`Pickup desk set to ${getSelectedPickup().name}`, "success");
       }
     });
 
+    // Top Pincode Bar Form
+    $("#topPincodeForm").onsubmit = e => {
+      e.preventDefault();
+      applyPincode($("#topPincodeInput").value);
+    };
+    $("#openCampusFinderBtn").onclick = openPickupModal;
+    $("#locationPill").onclick = openPickupModal;
+
+    // Modal Pincode Form
+    $("#modalPincodeForm").onsubmit = e => {
+      e.preventDefault();
+      const matched = applyPincode($("#modalPincodeInput").value, $("#modalAddressInput").value.trim());
+      if (matched) {
+        const cnt = getStoreMenuItems(matched).filter(i => i.available).length;
+        renderCampusFinderModal(`<div class="scan-result ok" style="margin-top:0;">✓ Mapped to <strong>${esc(matched.collegeName)}</strong> — showing ${cnt} available item${cnt === 1 ? "" : "s"} from ${esc(matched.kitchenName)}.</div>`);
+      } else {
+        renderCampusFinderModal(`<div class="scan-result err" style="margin-top:0;">✕ No college store mapped to ${esc($("#modalPincodeInput").value)} yet. Close to request your campus!</div>`);
+      }
+    };
+
+    // Request Unmapped Campus Waitlist Form
+    $("#requestCampusForm").onsubmit = e => {
+      e.preventDefault();
+      const college = $("#reqCollegeName").value.trim();
+      const contact = $("#reqContact").value.trim();
+      if (!state.campusRequests) state.campusRequests = [];
+      state.campusRequests.unshift({
+        id: "REQ-" + Math.floor(200 + Math.random() * 799),
+        pincode: ui.activePincode,
+        collegeName: college,
+        contact,
+        requestedAt: new Date().toISOString().slice(0, 10)
+      });
+      saveState();
+      e.target.reset();
+      showToast(`Request logged for ${college} (${ui.activePincode})!`, "success");
+    };
+
     // Header actions
     $("#brandLogo").onclick = (e) => { e.preventDefault(); setView("customer"); };
-    $("#locationPill").onclick = openPickupModal;
     $("#cartTriggerBtn").onclick = openCart;
     $("#mobileCartOpenBtn").onclick = openCart;
     $("#closeCartBtn").onclick = closeCart;
@@ -1679,9 +2067,7 @@
       if (!session) openAuthModal("customer");
       else if (session.role === "admin") setView(ui.view === "admin" ? "customer" : "admin");
       else if (session.role === "restaurant") setView(ui.view === "restaurant" ? "customer" : "restaurant");
-      else {
-        if (confirm(`Signed in as ${session.name}. Do you want to sign out?`)) signOut();
-      }
+      else if (confirm(`Signed in as ${session.name}. Do you want to sign out?`)) signOut();
     };
 
     $("#roleSwitchViewBtn").onclick = () => {
@@ -1704,14 +2090,8 @@
         renderMenuGrid();
       };
     });
-    $("#menuSearchInput").oninput = e => {
-      ui.searchQuery = e.target.value;
-      renderMenuGrid();
-    };
-    $("#menuSortSelect").onchange = e => {
-      ui.sortBy = e.target.value;
-      renderMenuGrid();
-    };
+    $("#menuSearchInput").oninput = e => { ui.searchQuery = e.target.value; renderMenuGrid(); };
+    $("#menuSortSelect").onchange = e => { ui.sortBy = e.target.value; renderMenuGrid(); };
     $("#resetFilterBtn").onclick = () => {
       ui.activeFilter = "all";
       ui.searchQuery = "";
@@ -1720,7 +2100,7 @@
       renderMenuGrid();
     };
 
-    // Payment method radio styling
+    // Payment options styling
     $$("#paymentOptions .pay-opt").forEach(lbl => {
       lbl.onclick = () => {
         $$("#paymentOptions .pay-opt").forEach(x => x.classList.remove("active"));
@@ -1729,12 +2109,11 @@
       };
     });
 
-    // Modals close buttons & backdrop clicks
+    // Modals close
     $("#closeAuthBtn").onclick = closeAuthModal;
     $("#closeDishModalBtn").onclick = () => $("#dishModal").classList.add("hidden");
     $("#closeTicketModalBtn").onclick = () => $("#ticketModal").classList.add("hidden");
     $("#closePickupModalBtn").onclick = () => $("#pickupModal").classList.add("hidden");
-
     ["authModal", "dishModal", "ticketModal", "pickupModal"].forEach(id => {
       $(`#${id}`).onclick = e => { if (e.target.id === id) $(`#${id}`).classList.add("hidden"); };
     });
@@ -1755,6 +2134,7 @@
         ui.restAuthMode = b.dataset.restMode;
         $$("[data-rest-mode]").forEach(x => x.classList.toggle("active", x === b));
         $("#restBizNameField").classList.toggle("hidden", ui.restAuthMode !== "signup");
+        $("#restStoreSelectField").classList.toggle("hidden", ui.restAuthMode !== "signup");
         $("#restSubmitBtn").textContent = ui.restAuthMode === "signup" ? "Register Kitchen Partner" : "Sign In to Partner Portal";
       };
     });
@@ -1764,13 +2144,13 @@
 
     $("#demoCustomerBtn").onclick = () => {
       const demo = state.users.find(u => u.role === "customer");
-      saveSession({ role: "customer", name: demo.name, phone: demo.phone, hostel: demo.hostel, room: demo.room });
+      saveSession({ role: "customer", name: demo.name, phone: demo.phone, hostel: demo.hostel, room: demo.room, pincode: demo.pincode });
+      if (demo.pincode) applyPincode(demo.pincode);
       closeAuthModal();
       showToast(`Signed in as ${demo.name} (Demo Student)`, "success");
       setView("customer");
     };
 
-    // Dashboard tab switchers
     $$("[data-rest-tab]").forEach(t => {
       t.onclick = () => { ui.restTab = t.dataset.restTab; renderRestaurantView(); };
     });
@@ -1778,7 +2158,6 @@
       t.onclick = () => { ui.adminTab = t.dataset.adminTab; renderAdminView(); };
     });
 
-    // Escape closes modals/drawers
     document.addEventListener("keydown", e => {
       if (e.key === "Escape") {
         closeCart();
@@ -1790,9 +2169,6 @@
     });
   }
 
-  /* ------------------------------------------------------------------------
-     Boot
-     ------------------------------------------------------------------------ */
   initEvents();
   updateCountdown();
   setInterval(updateCountdown, 1000);
