@@ -795,10 +795,17 @@
                     <div class="text-[54px] font-extrabold leading-none mt-2" id="gsSwPreMo">₹19,800</div>
                     <div class="text-[16px] text-white/90 mt-2">per month · <strong class="text-white" id="gsSwPreYr">₹1.98 L / acad yr</strong></div>
                   </div>
-                  <label class="cursor-pointer flex items-center gap-2 bg-white/20 hover:bg-white/30 rounded-full px-4 py-2 text-[13px] font-extrabold shrink-0">
-                    <input type="checkbox" id="gsBulkToggle" class="w-4 h-4 accent-[#181C29]" />
-                    <span>Bulk ₹43 payout</span>
-                  </label>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <div class="flex bg-black/20 rounded-full p-1 gap-1 text-[12px] font-extrabold">
+                      <button type="button" class="gs-price-btn px-2.5 py-1 rounded-full hover:bg-white/20" data-price="59">₹59</button>
+                      <button type="button" class="gs-price-btn px-2.5 py-1 rounded-full hover:bg-white/20" data-price="65">₹65</button>
+                      <button type="button" class="gs-price-btn px-3 py-1 rounded-full bg-white text-[#FF5200]" data-price="69">₹69★</button>
+                    </div>
+                    <label class="cursor-pointer flex items-center gap-1.5 bg-white/20 hover:bg-white/30 rounded-full px-3 py-1.5 text-[12px] font-extrabold">
+                      <input type="checkbox" id="gsBulkToggle" class="w-3.5 h-3.5 accent-[#181C29]" />
+                      <span>Bulk ₹43</span>
+                    </label>
+                  </div>
                 </div>
                 <div class="mt-[16px] pt-[14px] border-t border-white/25 flex items-center justify-between text-[15px]">
                   <span>After 20.8% Swiggy displacement:</span>
@@ -807,8 +814,8 @@
               </div>
 
               <!-- Key Insight Pill -->
-              <div class="bg-white border border-[#EAE4DF] rounded-[22px] px-[24px] py-[18px] text-[16px] text-[#4B5063] leading-[1.4]">
-                <strong class="text-[#181C29]">Key Lever:</strong> At 100+ portions/night, quote <code>QT-101</code> drops kitchen payout <strong>₹47 → ₹43</strong> — boosting Swiggy Base Case from <strong>₹19.8K → ₹37.6K/mo</strong> (pre-disp.).
+              <div class="bg-white border border-[#EAE4DF] rounded-[22px] px-[24px] py-[16px] text-[15px] text-[#4B5063] leading-[1.4]">
+                <strong class="text-[#181C29]">Survey-Backed Price (₹69★):</strong> Below <em>every</em> survey average — mean spend <strong>₹92.1</strong>, median <strong>₹82.5</strong>, likely-buyer mean WTP <strong>₹80.4</strong> (median <strong>₹72</strong>). 72% of likely buyers accept ₹69+!
               </div>
             </div>
 
@@ -818,7 +825,7 @@
               <div class="grid grid-cols-3 gap-[12px] pt-[14px] border-t border-[#ECE6E1] text-center text-[13px]">
                 <div class="bg-[#FFF8F4] rounded-[12px] py-2 px-2"><strong class="block text-[#181C29]">24 nights/mo</strong><span class="text-[#7B8092]">Excl. weekends/breaks</span></div>
                 <div class="bg-[#FFF8F4] rounded-[12px] py-2 px-2"><strong class="block text-[#181C29]">10 mos / yr</strong><span class="text-[#7B8092]">Academic year basis</span></div>
-                <div class="bg-[#FEECEE] rounded-[12px] py-2 px-2"><strong class="block text-[#E23744]">Conservative post-disp.</strong><span class="text-[#686B78]">−₹768/mo at 92/night</span></div>
+                <div class="bg-[#E8F7F0] rounded-[12px] py-2 px-2"><strong class="block text-[#158259]">@ ₹69 post-disp.</strong><span class="text-[#686B78]">+₹21.3K / +₹46.0K / +₹74.5K</span></div>
               </div>
             </div>
           </div>
@@ -1239,19 +1246,21 @@
         bull:         { label: "BULL CASE · 30% / NIGHT",    q: 277, trips: 5, gmvMo: 392232, restMo: 79776, dispOrders: 57 }
       };
       let gsScenario = "base";
+      let gsPrice = 69;
       function fmtLakh(v) { return "₹" + (v / 100000).toFixed(2) + " L / acad yr"; }
       function renderGuesstimate() {
         const d = GS_DATA[gsScenario];
+        const gmvMo = d.q * gsPrice * 24;
         const useBulk = document.getElementById("gsBulkToggle")?.checked && d.q >= 100;
         const payout = useBulk ? 43 : 47;
-        const swPreNight = (59 - payout - 3) * d.q - 180 * d.trips - 120;
+        const swPreNight = (gsPrice - payout - 3) * d.q - 180 * d.trips - 120;
         const swPreMo = swPreNight * 24;
         const swPostMo = (swPreNight - d.dispOrders * 20) * 24;
 
-        document.getElementById("gsActiveLabel").textContent = d.label;
+        document.getElementById("gsActiveLabel").textContent = `${d.label} · ₹${gsPrice}`;
         document.getElementById("gsOrdersNight").textContent = d.q;
         document.getElementById("gsTrips").textContent = `${d.trips} trips`;
-        document.getElementById("gsGmvMo").textContent = `₹${(d.gmvMo / 100000).toFixed(2)}L/mo`;
+        document.getElementById("gsGmvMo").textContent = `₹${(gmvMo / 100000).toFixed(2)}L/mo`;
         document.getElementById("gsRestMo").textContent = "₹" + d.restMo.toLocaleString("en-IN");
         document.getElementById("gsRestYr").textContent = fmtLakh(d.restMo * 10);
         document.getElementById("gsSwPreMo").textContent = "₹" + swPreMo.toLocaleString("en-IN");
@@ -1265,9 +1274,18 @@
             ? "gs-btn px-5 py-2 rounded-full text-[15px] font-extrabold bg-[#FF5200] text-white"
             : "gs-btn px-4 py-2 rounded-full text-[15px] font-extrabold text-[#4B5063] hover:text-[#FF5200]";
         });
+        document.querySelectorAll(".gs-price-btn").forEach(btn => {
+          const active = Number(btn.dataset.price) === gsPrice;
+          btn.className = active
+            ? "gs-price-btn px-3 py-1 rounded-full bg-white text-[#FF5200]"
+            : "gs-price-btn px-2.5 py-1 rounded-full hover:bg-white/20 text-white";
+        });
       }
       document.querySelectorAll(".gs-btn").forEach(btn => {
         btn.onclick = () => { gsScenario = btn.dataset.sc; renderGuesstimate(); };
+      });
+      document.querySelectorAll(".gs-price-btn").forEach(btn => {
+        btn.onclick = () => { gsPrice = Number(btn.dataset.price); renderGuesstimate(); };
       });
       document.getElementById("gsBulkToggle")?.addEventListener("change", renderGuesstimate);
       renderGuesstimate();

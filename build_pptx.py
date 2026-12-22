@@ -470,7 +470,7 @@ funnel = [
     ("CAMPUS BASE", "3,200", "Residential students", WHITE, CHARCOAL),
     ("SURVEY Q3 (OCCASION)", "84.9%", "~2,717 students / wk", WHITE, ORANGE),
     ("SURVEY Q6 (LIKELY 4–5)", "34.0%", "~923 interested", WHITE, GREEN),
-    ("BASE CASE (20% / NIGHT)", "185 / night", "4 trips · ₹2.62L GMV/mo", CHARCOAL, AMBER),
+    ("BASE CASE (20% / NIGHT)", "185 / night", "4 trips · ₹3.06L GMV/mo", CHARCOAL, AMBER),
 ]
 for i, (fl, fv, fs, bgc, col) in enumerate(funnel):
     fx = 1.35 + i * 7.98
@@ -488,12 +488,12 @@ add_text(sg, "#s6g-rv", 1.8, 7.35, 12.1, 1.3, "₹53,280 / mo", size=34, color=W
 add_text(sg, "#s6g-rs", 1.8, 8.75, 12.1, 1.2, "₹5.33 L / academic year (10 mos × 24 nights)\nAssumes est. ₹12/portion profit (₹47 payout − ₹35 cost).", size=10.2, color=RGBColor(0xD3, 0xD7, 0xE2), line_spacing=1.28)
 
 add_rect(sg, "#s6g-sw", 1.35, 10.95, 13.0, 4.0, fill_color=ORANGE, rounded=True)
-add_text(sg, "#s6g-sh", 1.8, 11.25, 12.1, 0.55, "SWIGGY CONTRIBUTION (BASE · PRE-DISP.)", size=9, color=SOFT_OR, bold=True)
-add_text(sg, "#s6g-sv", 1.8, 11.85, 12.1, 1.3, "₹19,800 / mo", size=34, color=WHITE, bold=True)
-add_text(sg, "#s6g-ss", 1.8, 13.25, 12.1, 1.2, "Post 20.8% displacement: +₹1,560 / mo\nAt ₹43 bulk payout (100+): ₹37,560 / mo pre-disp.!", size=10.2, color=WHITE, line_spacing=1.28)
+add_text(sg, "#s6g-sh", 1.8, 11.25, 12.1, 0.55, "SWIGGY CONTRIB. @ ₹69 (BELOW ALL SURVEY AVGS)", size=8.6, color=SOFT_OR, bold=True)
+add_text(sg, "#s6g-sv", 1.8, 11.85, 12.1, 1.3, "₹64,200 / mo", size=34, color=WHITE, bold=True)
+add_text(sg, "#s6g-ss", 1.8, 13.25, 12.1, 1.2, "Post 20.8% disp.: +₹45,960 / mo (₹4.60L/yr!)\nvs ₹59: ₹19.8K pre · ₹1.6K post  |  Bulk ₹43: ₹82.0K pre", size=9.6, color=WHITE, line_spacing=1.28)
 
 add_rect(sg, "#s6g-note", 1.35, 15.35, 13.0, 1.9, fill_color=WHITE, border_color=BORDER, rounded=True)
-add_text(sg, "#s6g-nt", 1.75, 15.65, 12.2, 1.3, "Conservative (92/nt): Rest ₹26.5K · Swiggy ₹8.4K pre (−₹768 post)\nBull (277/nt): Rest ₹79.8K · Swiggy ₹35.4K pre (+₹8.0K post)", size=9.2, color=SLATE, line_spacing=1.35)
+add_text(sg, "#s6g-nt", 1.75, 15.62, 12.2, 1.35, "₹69 < ₹72 likely WTP median < ₹82.5 median spend < ₹92.1 mean spend.\n72% of likely buyers accept ₹69+ · Cons. post-disp: +₹21.3K/mo!", size=9.0, color=SLATE, line_spacing=1.35)
 
 # Right Chart
 add_rect(sg, "#s6g-ch-bg", 14.95, 6.45, 17.6, 10.8, fill_color=WHITE, border_color=BORDER, rounded=True)
