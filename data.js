@@ -1,6 +1,6 @@
 /* ==========================================================================
    Swiggy Campus Kitchen (Mess++) — Single Synthetic Store Seed Data
-   Active Pincode: 382355 (Palaj, Gandhinagar — Synthetic Demo Store)
+   Active Pincode: 382355 (IIT Gandhinagar, Palaj — Synthetic Restaurant)
    ========================================================================== */
 
 window.CAMPUS_SEED = {
@@ -25,13 +25,13 @@ window.CAMPUS_SEED = {
     cutoffHoursFromNow: 2.25
   },
 
-  // Only ONE synthetic store active right now at pincode 382355.
+  // Only ONE synthetic store & restaurant active right now at pincode 382355 (IIT Gandhinagar).
   // Any other 6-digit pincode shows the "Not deliverable yet / Request My Campus" screen.
   stores: [
     {
-      id: "palaj-382355",
-      collegeName: "Demo Campus Store · Palaj",
-      shortName: "Palaj Campus",
+      id: "iitgn-382355",
+      collegeName: "IIT Gandhinagar · Palaj",
+      shortName: "IIT Gandhinagar",
       city: "Gandhinagar",
       pincodes: ["382355"],
       kitchenName: "SpiceCraft Kitchen",
@@ -47,9 +47,9 @@ window.CAMPUS_SEED = {
         { name: "Lauki Sabzi", keep: false }
       ],
       pickupPoints: [
-        { id: "palaj-h1", name: "Hostel Gate 1 (Demo Desk)", window: "8:00 PM – 8:30 PM", staff: "Desk #1 · Rahul" },
-        { id: "palaj-h2", name: "Hostel Mess Courtyard", window: "8:05 PM – 8:35 PM", staff: "Desk #2 · Sneha" },
-        { id: "palaj-lib", name: "Central Walkway Canopy", window: "8:10 PM – 8:45 PM", staff: "Desk #3 · Ananya" }
+        { id: "iitgn-mess", name: "Hostel Mess Courtyard", window: "8:00 PM – 8:30 PM", staff: "Desk #1 · Rahul" },
+        { id: "iitgn-hostel", name: "Hostel Circle Gate", window: "8:05 PM – 8:35 PM", staff: "Desk #2 · Sneha" },
+        { id: "iitgn-arcade", name: "Central Arcade Canopy", window: "8:10 PM – 8:45 PM", staff: "Desk #3 · Ananya" }
       ],
       availableItemIds: ["paneer-butter", "dal-makhani", "kadhai-paneer", "amritsari-chole", "raita-gulab", "paneer-dal-duo"],
       batchCounts: {
@@ -211,7 +211,7 @@ window.CAMPUS_SEED = {
       name: "Aarav Sharma",
       phone: "9810012345",
       pass: "student123",
-      hostel: "Hostel Gate 1",
+      hostel: "IIT Gandhinagar Hostel",
       room: "A-204",
       pincode: "382355"
     },
@@ -222,19 +222,19 @@ window.CAMPUS_SEED = {
       phone: "9876543210",
       pass: "kitchen123",
       kitchenId: "spicecraft",
-      storeId: "palaj-382355"
+      storeId: "iitgn-382355"
     }
   ],
 
   orders: [
     {
       id: "CK-4821",
-      storeId: "palaj-382355",
+      storeId: "iitgn-382355",
       pincode: "382355",
       customerName: "Aarav Sharma",
       customerPhone: "9810012345",
-      pickupId: "palaj-h1",
-      pickupName: "Hostel Gate 1 (Demo Desk)",
+      pickupId: "iitgn-mess",
+      pickupName: "Hostel Mess Courtyard",
       room: "A-204",
       items: [{ id: "paneer-butter", name: "Paneer Butter Masala", qty: 1, price: 59 }],
       total: 59,
@@ -246,12 +246,12 @@ window.CAMPUS_SEED = {
     },
     {
       id: "CK-4819",
-      storeId: "palaj-382355",
+      storeId: "iitgn-382355",
       pincode: "382355",
       customerName: "Meera Joshi",
       customerPhone: "9820011223",
-      pickupId: "palaj-h2",
-      pickupName: "Hostel Mess Courtyard",
+      pickupId: "iitgn-hostel",
+      pickupName: "Hostel Circle Gate",
       room: "G-112",
       items: [
         { id: "paneer-butter", name: "Paneer Butter Masala", qty: 1, price: 59 },
@@ -266,12 +266,12 @@ window.CAMPUS_SEED = {
     },
     {
       id: "CK-4815",
-      storeId: "palaj-382355",
+      storeId: "iitgn-382355",
       pincode: "382355",
       customerName: "Rohan Verma",
       customerPhone: "9830044556",
-      pickupId: "palaj-lib",
-      pickupName: "Central Walkway Canopy",
+      pickupId: "iitgn-arcade",
+      pickupName: "Central Arcade Canopy",
       room: "B-309",
       items: [{ id: "dal-makhani", name: "Slow-Cooked Dal Makhani", qty: 2, price: 39 }],
       total: 78,
@@ -283,12 +283,12 @@ window.CAMPUS_SEED = {
     },
     {
       id: "CK-4812",
-      storeId: "palaj-382355",
+      storeId: "iitgn-382355",
       pincode: "382355",
       customerName: "Kabir Singh",
       customerPhone: "9840077889",
-      pickupId: "palaj-h1",
-      pickupName: "Hostel Gate 1 (Demo Desk)",
+      pickupId: "iitgn-mess",
+      pickupName: "Hostel Mess Courtyard",
       room: "A-118",
       items: [{ id: "paneer-dal-duo", name: "Mess++ Power Duo", qty: 1, price: 89 }],
       total: 89,
@@ -303,7 +303,7 @@ window.CAMPUS_SEED = {
   quotes: [
     {
       id: "QT-101",
-      storeId: "palaj-382355",
+      storeId: "iitgn-382355",
       kitchenName: "SpiceCraft Kitchen",
       itemName: "Paneer Butter Masala (150 g)",
       rate30: 51,
@@ -317,7 +317,7 @@ window.CAMPUS_SEED = {
     },
     {
       id: "QT-102",
-      storeId: "palaj-382355",
+      storeId: "iitgn-382355",
       kitchenName: "SpiceCraft Kitchen",
       itemName: "Slow-Cooked Dal Makhani (150 g)",
       rate30: 33,

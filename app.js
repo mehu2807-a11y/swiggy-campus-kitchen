@@ -7,10 +7,10 @@
 (function () {
   "use strict";
 
-  const STORAGE_KEY = "swiggy_campus_kitchen_state_v3";
-  const SESSION_KEY = "swiggy_campus_kitchen_session_v3";
-  const CART_KEY = "swiggy_campus_kitchen_cart_v3";
-  const PIN_KEY = "swiggy_campus_kitchen_pincode_v3";
+  const STORAGE_KEY = "swiggy_campus_kitchen_state_v4";
+  const SESSION_KEY = "swiggy_campus_kitchen_session_v4";
+  const CART_KEY = "swiggy_campus_kitchen_cart_v4";
+  const PIN_KEY = "swiggy_campus_kitchen_pincode_v4";
 
   const STATUS_FLOW = ["Reserved", "Confirmed", "Preparing", "Ready", "Collected", "Cancelled"];
 
@@ -36,7 +36,7 @@
     restTab: "production",
     adminTab: "orders",
     adminStoreFilter: "all",
-    adminMessStoreId: state.stores[0]?.id || "palaj-382355",
+    adminMessStoreId: state.stores[0]?.id || "iitgn-382355",
     lastTicketId: null,
     sim: {
       portions: 60,
@@ -1065,7 +1065,7 @@
         u.pass === pass
       );
       if (!found) return showAuthError("Invalid restaurant credentials. Check your email/mobile and password.");
-      saveSession({ role: "restaurant", name: found.name, email: found.email, kitchenId: found.kitchenId, storeId: found.storeId || "palaj-382355" });
+      saveSession({ role: "restaurant", name: found.name, email: found.email, kitchenId: found.kitchenId, storeId: found.storeId || "iitgn-382355" });
       closeAuthModal();
       showToast(`Partner portal unlocked for ${found.name}`, "success");
       setView("restaurant");
