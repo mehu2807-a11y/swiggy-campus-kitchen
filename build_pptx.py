@@ -244,9 +244,13 @@ add_pic(s1, "#s1-chart", CHART_S1, 20.15, 12.45, w=11.4, alt="Bar chart showing 
 # Bottom takeaway strip
 add_pill(s1, "#s1-tag1", 1.35, 12.75, 5.2, 0.85, "Keep the mess.", WHITE, CHARCOAL, size=12)
 add_pill(s1, "#s1-tag2", 6.85, 12.75, 5.8, 0.85, "Upgrade the meal.", ORANGE, WHITE, size=12)
-add_text(s1, "#s1-meta", 1.35, 14.05, 16.4, 1.4,
-         "IIT Gandhinagar · Palaj (382355)  |  22 Dec 2026  |  Google Form survey (N = 53)\nNote: Single-section form; 1 respondent selected Yes + N/A on Q4 (A+B+C = 44).",
-         size=9.8, color=RGBColor(0x9C, 0xA3, 0xB5), line_spacing=1.3)
+add_text(s1, "#s1-meta", 1.35, 14.0, 16.4, 0.9,
+         "IIT Gandhinagar · Palaj (382355)  |  22 Dec 2026  |  Google Form survey (N = 53; 1 Yes+N/A on Q4)",
+         size=9.5, color=RGBColor(0x9C, 0xA3, 0xB5), line_spacing=1.2)
+gh_pill = add_pill(s1, "#s1-gh-pill", 1.35, 15.05, 12.2, 0.82, "GitHub: github.com/mehu2807-a11y/swiggy-campus-kitchen ↗", DARK_2, AMBER, size=9.2)
+gh_pill.click_action.hyperlink.address = "https://github.com/mehu2807-a11y/swiggy-campus-kitchen"
+xl_pill = add_pill(s1, "#s1-xl-pill", 13.8, 15.05, 4.1, 0.82, "Excel Data ↗", RGBColor(0x1E, 0x3A, 0x30), GREEN, size=9.2)
+xl_pill.click_action.hyperlink.address = "https://github.com/mehu2807-a11y/swiggy-campus-kitchen/blob/main/IITGN_Survey_Results.xlsx"
 
 add_footer(s1, 1, TOTAL, "Slide 1 of 5 (Core Pitch)  ·  Evidence: IIT Gandhinagar 7-day meal survey, N=53, 22 Dec 2026", dark=True)
 add_notes(s1, "Lead with the thali story: students have already paid for rice, roti and dal. In our N=53 IIT Gandhinagar survey (22 Dec 2026), 45 of 53 (84.9%) wanted to keep part of their mess dinner and replace just ONE item in the past 7 days. Among them, 17 bought a side only, 15 bought a full outside meal, and 12 made do/skipped (1 N/A). Top barrier was the 3 PM cutoff (17/53, 32%), leading directly to our decision to test extending the cutoff to 4 PM.")
