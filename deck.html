@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Swiggy Campus Kitchen — Animated Pitch Deck (Food for Thought 2.0)</title>
+  <meta name="theme-color" content="#FF5200" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              DEFAULT: 'var(--brand)',
+              amber: 'var(--brand-amber)',
+              soft: 'var(--brand-soft)',
+              tint: 'var(--brand-tint)',
+              border: 'var(--brand-border)',
+            },
+            ink: {
+              DEFAULT: 'var(--ink)',
+              dark2: 'var(--ink-2)',
+              slate: 'var(--slate)',
+              muted: 'var(--muted)',
+            },
+            cream: 'var(--cream)',
+            good: 'var(--good)',
+            bad: 'var(--bad)',
+          },
+          fontFamily: {
+            display: ['Fraunces', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+
+  <!-- === 1. STAGE MECHANICS (verbatim viewport-base.css) === -->
+  <style>
+    /* ===========================================
+       FIXED 16:9 STAGE: MANDATORY BASE STYLES
+       =========================================== */
+    html,
+    body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: var(--stage-bg, #000);
+    }
+    .deck-viewport {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background: var(--stage-bg, #000);
+    }
+    .deck-stage {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        transform-origin: 0 0;
+        background: var(--slide-bg, #fff);
+    }
+    .slide {
+        position: absolute !important;
+        inset: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        display: block;
+        visibility: hidden;
+        opacity: 0;
+        pointer-events: none;
+        background: var(--slide-bg, #fff);
+    }
+    .slide.active,
+    .slide.visible {
+        visibility: visible;
+        opacity: 1;
+        pointer-events: auto;
+        z-index: 1;
+    }
+    img, video, canvas, svg {
+        max-width: 100%;
+        max-height: 100%;
+    }
+    .deck-controls {
+        position: fixed;
+        right: 18px;
+        top: 14px;
+        left: auto;
+        bottom: auto;
+        transform: none;
+        z-index: 1000;
+        opacity: 0.72;
+        transition: opacity 0.2s ease;
+        white-space: nowrap;
+    }
+    .deck-controls:hover {
+        opacity: 1;
+    }
+    @media print {
+        html, body { width: 1920px; height: auto; overflow: visible; background: #fff; }
+        .deck-viewport { position: static; overflow: visible; background: #fff; }
+        .deck-stage { position: static; width: auto; height: auto; transform: none !important; background: none; }
+        .slide {
+            position: relative !important;
+            display: block !important;
+            visibility: visible !important;
+            opacity: 1 !important;
+            pointer-events: auto !important;
+            width: 1920px;
+            height: 1080px;
+            break-after: page;
+            page-break-after: always;
+        }
+        .slide:last-child { break-after: auto; page-break-after: auto; }
+        .deck-controls, .notes-panel, .overview-overlay, .edit-badge { display: none !important; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+            animation-duration: 0.01ms !important;
+            transition-duration: 0.2s !important;
+        }
+    }
+  </style>
+
+  <!-- === 2. TOKEN DEFINITIONS === -->
+  <style>
+    :root {
+      --stage-bg: #11131B;
+      --slide-bg: #FFFFFF;
+      --brand: #FF5200;
+      --brand-amber: #FC8019;
+      --brand-soft: #FFEDE3;
+      --brand-tint: #FFF6F1;
+      --brand-border: #FFD4BF;
+      --ink: #181C29;
+      --ink-2: #242A3D;
+      --slate: #4B5063;
+      --muted: #7B8092;
+      --cream: #FFF8F4;
+      --good: #1BA672;
+      --bad: #E23744;
+    }
+    body {
+      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+    }
+  </style>
+
+  <!-- === 3. CHOREOGRAPHY === -->
+  <style>
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-16px) rotate(1.2deg); }
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(1); opacity: 0.55; }
+      70% { transform: scale(1.16); opacity: 0; }
+      100% { transform: scale(1.16); opacity: 0; }
+    }
+    @keyframes driftOrb {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(24px, -18px) scale(1.06); }
+    }
+    .ambient-float { animation: floatSlow 6.8s ease-in-out infinite; }
+    .ambient-orb { animation: driftOrb 9s ease-in-out infinite; }
+    .pulse-ring { animation: pulseRing 2.1s ease-out infinite; }
+    .bar-fill-x { transform-origin: left center; }
+    .bar-fill-y { transform-origin: bottom center; }
+    input[type="range"].pitch-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: #E8E3DF;
+      outline: none;
+    }
+    input[type="range"].pitch-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #FF5200;
+      border: 4px solid #FFFFFF;
+      box-shadow: 0 4px 14px rgba(255,82,0,0.45);
+      cursor: pointer;
+    }
+    .editing [data-editable] {
+      outline: 2px dashed rgba(255, 82, 0, 0.7);
+      outline-offset: 4px;
+      border-radius: 6px;
+      cursor: text;
+    }
+  </style>
+</head>
+<body>
+  <div class="deck-viewport" id="deckViewport">
+    <div class="deck-stage" id="deckStage">
+
+      <!-- =================================================================
+           SLIDE 1: CAMPUS INSIGHT (Dark Editorial Hero + 45/53 + A+B+C Bars)
+           layout: opening/split-hero
+           ================================================================= -->
+      <section class="slide active bg-[#181C29] text-white" data-slide="1" data-notes="Lead with the hostel thali story: students already paid for rice, roti and dal. In our N=53 IIT Gandhinagar survey (22 Dec 2026), 45 of 53 (84.9%) wanted to keep part of their mess dinner and replace just ONE item in the past 7 days. Among them, 17 bought a side only, 15 bought a full meal, and 12 made do or skipped (1 N/A mismatch). Top barrier was the 3 PM cutoff (32%) — driving our decision to test extending cutoff to 4 PM.">
+        <!-- Ambient Orbs -->
+        <div class="ambient-orb absolute -top-[180px] -right-[140px] w-[820px] h-[820px] rounded-full bg-[radial-gradient(circle,rgba(255,82,0,0.28)_0%,rgba(255,82,0,0)_68%)] pointer-events-none"></div>
+        <div class="absolute top-0 left-0 w-[620px] h-[8px] bg-gradient-to-r from-[#FF5200] to-[#FC8019]"></div>
+        <div class="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.04)_1px,transparent_1px)] [background-size:44px_44px] pointer-events-none"></div>
+
+        <!-- Left Column -->
+        <div class="absolute left-[92px] top-[76px] w-[930px]">
+          <div class="anim inline-flex items-center gap-3 px-5 py-2 rounded-full bg-[#242A3D] border border-white/10 text-[#FC8019] text-[15px] font-extrabold tracking-[0.14em] uppercase">
+            <span class="relative flex h-3 w-3">
+              <span class="pulse-ring absolute inline-flex h-full w-full rounded-full bg-[#FF5200]"></span>
+              <span class="relative inline-flex rounded-full h-3 w-3 bg-[#FF5200]"></span>
+            </span>
+            Food for Thought 2.0 · IIT Gandhinagar (382355)
+          </div>
+
+          <h1 data-editable class="anim font-display text-[92px] leading-[0.98] font-bold tracking-[-0.03em] mt-[36px] text-white">
+            Swiggy Campus<br /><span class="text-[#FF5200]">Kitchen</span>
+          </h1>
+
+          <p data-editable class="anim text-[34px] font-bold text-[#FFD4BF] mt-[26px] leading-[1.2]">
+            What if dinner is fine — except for the sabzi?
+          </p>
+
+          <p data-editable class="anim text-[22px] text-[#CBD0DE] mt-[18px] leading-[1.5] max-w-[820px]">
+            Students already paid for rice, roti &amp; dal. Buying a second ₹150–₹200 outside dinner just to replace one dish is an expensive choice.
+          </p>
+
+          <!-- Big Stat Callout -->
+          <div class="anim mt-[42px] bg-[#242A3D]/90 border border-white/10 rounded-[28px] p-[34px] flex items-center gap-[38px] shadow-[0_24px_60px_rgba(0,0,0,0.35)]">
+            <div class="shrink-0 pr-[34px] border-r border-white/10">
+              <div class="text-[84px] font-extrabold leading-none text-[#FF5200] tracking-[-0.04em]">
+                <span class="counter" data-target="45">0</span><span class="text-white/40 text-[52px]"> / 53</span>
+              </div>
+              <div class="text-[20px] font-bold text-white mt-[10px]"><span class="counter" data-target="84.9" data-dec="1">0</span>% of students</div>
+            </div>
+            <div class="text-[20px] leading-[1.45] text-[#E4E7F0]">
+              <p data-editable><strong class="text-white">kept part of their mess dinner</strong> but wanted to replace <strong class="text-[#FC8019]">just ONE item</strong> in the last 7 days.</p>
+              <p data-editable class="text-[17px] text-[#A8B0C4] mt-[14px]"><strong class="text-[#34D399]">Product change:</strong> Top barrier was 3 PM cutoff (32%) — test extending to <strong class="text-white">4:00 PM</strong>.</p>
+            </div>
+          </div>
+
+          <!-- Brand Tagline Pills -->
+          <div class="anim flex items-center gap-4 mt-[36px]">
+            <span class="px-7 py-3.5 rounded-full bg-white text-[#181C29] text-[20px] font-extrabold">Keep the mess.</span>
+            <span class="px-7 py-3.5 rounded-full bg-[#FF5200] text-white text-[20px] font-extrabold shadow-[0_12px_30px_rgba(255,82,0,0.4)]">Upgrade the meal.</span>
+            <span class="text-[16px] text-[#8E95A8] ml-4">Google Form Survey · N = 53 · 22 Dec 2026</span>
+          </div>
+        </div>
+
+        <!-- Right Column: Hero Plate + Animated A+B+C Chart -->
+        <div class="absolute right-[84px] top-[76px] w-[756px]">
+          <div class="anim ambient-float relative rounded-[34px] overflow-hidden border border-white/15 shadow-[0_32px_90px_rgba(0,0,0,0.5)] bg-[#242A3D]">
+            <img src="assets/hero-plate.jpg" alt="Hostel steel thali upgraded with Paneer Butter Masala" class="w-[756px] h-[510px] object-cover block" />
+            <div class="absolute bottom-5 left-5 right-5 flex items-center justify-between bg-[#181C29]/85 backdrop-blur-md rounded-[18px] px-5 py-3.5 border border-white/15">
+              <div>
+                <div class="text-[11px] font-extrabold tracking-[0.12em] text-[#FC8019]">TONIGHT'S UPGRADE</div>
+                <div class="text-[19px] font-bold text-white">Keep rice &amp; dal · Swap the sabzi</div>
+              </div>
+              <div class="text-right">
+                <div class="text-[28px] font-extrabold text-[#FF5200] leading-none">₹59</div>
+                <div class="text-[12px] text-[#A8B0C4]">150 g sealed side</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Animated Alternatives Bar Card -->
+          <div class="anim mt-[28px] bg-white text-[#181C29] rounded-[28px] p-[28px] shadow-[0_24px_60px_rgba(0,0,0,0.35)]">
+            <div class="flex items-center justify-between mb-[18px]">
+              <span class="text-[15px] font-extrabold uppercase tracking-[0.08em] text-[#FF5200]">What the 45 affected students did instead</span>
+              <span class="text-[13px] font-semibold text-[#7B8092]">1 N/A omitted</span>
+            </div>
+            <div class="space-y-[16px]">
+              <div class="grid grid-cols-[190px_1fr_92px] items-center gap-4">
+                <span class="text-[17px] font-bold">Bought side only (A)</span>
+                <div class="h-[26px] rounded-full bg-[#F3EFEC] overflow-hidden"><div class="bar-fill-x h-full rounded-full bg-[#FF5200]" style="width:77%"></div></div>
+                <span class="text-[18px] font-extrabold text-right">17 <span class="text-[#7B8092] text-[14px]">(38%)</span></span>
+              </div>
+              <div class="grid grid-cols-[190px_1fr_92px] items-center gap-4">
+                <span class="text-[17px] font-bold">Bought full meal (B)</span>
+                <div class="h-[26px] rounded-full bg-[#F3EFEC] overflow-hidden"><div class="bar-fill-x h-full rounded-full bg-[#E23744]" style="width:68%"></div></div>
+                <span class="text-[18px] font-extrabold text-right">15 <span class="text-[#7B8092] text-[14px]">(33%)</span></span>
+              </div>
+              <div class="grid grid-cols-[190px_1fr_92px] items-center gap-4">
+                <span class="text-[17px] font-bold">Made do / skipped (C)</span>
+                <div class="h-[26px] rounded-full bg-[#F3EFEC] overflow-hidden"><div class="bar-fill-x h-full rounded-full bg-[#94A3B8]" style="width:55%"></div></div>
+                <span class="text-[18px] font-extrabold text-right">12 <span class="text-[#7B8092] text-[14px]">(27%)</span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="absolute bottom-[32px] left-[92px] right-[84px] flex items-center justify-between text-[15px] text-[#7F869B]">
+          <span>Slide 1 of 5 (Core Pitch) · Evidence: IIT Gandhinagar 7-day survey, N = 53, 22 Dec 2026</span>
+          <span class="font-extrabold text-[#FC8019]">01 / 08</span>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           SLIDE 2: PROPOSED SOLUTION — MESS++ (Phone Mockup + Dish Cards)
+           layout: two-column/product-showcase
+           ================================================================= -->
+      <section class="slide bg-[#FFF8F4] text-[#181C29]" data-slide="2" data-notes="The student sees Mess++, a menu complementing food already on their plate. Each pincode (382355 for IIT Gandhinagar) maps to one dedicated Campus Kitchen store. Status reads 'Reserved — awaiting batch lock' rather than 'On its way'. Two items, one kitchen, one pickup zone keep handoffs simple.">
+        <div class="ambient-orb absolute -bottom-[220px] -left-[160px] w-[720px] h-[720px] rounded-full bg-[radial-gradient(circle,rgba(255,82,0,0.12)_0%,rgba(255,82,0,0)_70%)] pointer-events-none"></div>
+        <div class="absolute top-0 left-[520px] w-[620px] h-[8px] bg-gradient-to-r from-[#FF5200] to-[#FC8019]"></div>
+
+        <div class="absolute left-[92px] top-[72px] w-[1130px]">
+          <div class="anim inline-block px-5 py-2 rounded-full bg-[#FFEDE3] text-[#FF5200] text-[15px] font-extrabold tracking-[0.12em] uppercase">
+            02 · Proposed Solution — Mess++
+          </div>
+          <h2 data-editable class="anim font-display text-[66px] leading-[1.06] font-bold tracking-[-0.025em] mt-[24px] text-[#181C29]">
+            Keep the mess.<br /><span class="text-[#FF5200]">Upgrade</span> the meal.
+          </h2>
+          <p data-editable class="anim text-[24px] text-[#4B5063] mt-[20px] leading-[1.45] max-w-[1000px]">
+            Reserve one sealed 150 g restaurant side inside the live <strong class="text-[#181C29]">Checkout Window (11 AM – 3 PM)</strong>. One approved kitchen cooks a confirmed batch for shared pickup at 8:00 PM.
+          </p>
+
+          <!-- 3 Solution Pillars -->
+          <div class="anim grid grid-cols-3 gap-[26px] mt-[42px]">
+            <div class="bg-white border border-[#EAE4DF] rounded-[26px] p-[30px] shadow-[0_12px_36px_rgba(24,28,41,0.05)]">
+              <div class="text-[13px] font-extrabold tracking-[0.1em] text-[#FF5200]">01 · ALREADY ON PLATE</div>
+              <div class="text-[28px] font-extrabold leading-[1.2] mt-[14px]">Rice, roti, dal<br />&amp; lauki sabzi</div>
+              <p class="text-[17px] text-[#686B78] mt-[14px] leading-[1.45]">Paid mess base stays intact — zero wasted meals or double orders.</p>
+            </div>
+            <div class="bg-gradient-to-br from-[#FF5200] to-[#FC8019] text-white rounded-[26px] p-[30px] shadow-[0_20px_48px_rgba(255,82,0,0.3)]">
+              <div class="text-[13px] font-extrabold tracking-[0.1em] text-[#FFEDE3]">02 · CHOOSE AN ADD-ON</div>
+              <div class="text-[28px] font-extrabold leading-[1.2] mt-[14px]">Paneer ₹59 or<br />Dal Makhani ₹39</div>
+              <p class="text-[17px] text-white/90 mt-[14px] leading-[1.45]">150 g sealed side cooked fresh by 1 vetted campus kitchen.</p>
+            </div>
+            <div class="bg-white border border-[#EAE4DF] rounded-[26px] p-[30px] shadow-[0_12px_36px_rgba(24,28,41,0.05)]">
+              <div class="text-[13px] font-extrabold tracking-[0.1em] text-[#FF5200]">03 · CHECKOUT &amp; PICKUP</div>
+              <div class="text-[28px] font-extrabold leading-[1.2] mt-[14px]">11 AM – 3 PM<br />→ 8:00 PM Drop</div>
+              <p class="text-[17px] text-[#686B78] mt-[14px] leading-[1.45]">No group chat to run. Single-use QR code handoff in 15 sec.</p>
+            </div>
+          </div>
+
+          <!-- Dish Showcase Cards -->
+          <div class="anim grid grid-cols-2 gap-[26px] mt-[28px]">
+            <div class="bg-white border border-[#EAE4DF] rounded-[26px] p-[22px] flex items-center gap-[24px] shadow-[0_12px_32px_rgba(24,28,41,0.05)]">
+              <img src="assets/paneer.jpg" alt="Paneer Butter Masala 150g" class="w-[172px] h-[172px] rounded-[20px] object-cover shrink-0" />
+              <div>
+                <span class="px-3 py-1 rounded-full bg-[#FFEDE3] text-[#FF5200] text-[12px] font-extrabold">BESTSELLER · 150 g</span>
+                <div class="text-[25px] font-extrabold mt-[10px] leading-[1.15]">Paneer Butter Masala</div>
+                <div class="flex items-baseline gap-3 mt-[8px]">
+                  <span class="text-[42px] font-extrabold text-[#FF5200] leading-none">₹59</span>
+                  <span class="text-[17px] text-[#93959F] line-through">₹189 meal</span>
+                </div>
+                <div class="text-[14px] font-semibold text-[#1BA672] mt-[6px]">14 g protein · Auto-reversed if min missed</div>
+              </div>
+            </div>
+            <div class="bg-white border border-[#EAE4DF] rounded-[26px] p-[22px] flex items-center gap-[24px] shadow-[0_12px_32px_rgba(24,28,41,0.05)]">
+              <img src="assets/dal-makhani.jpg" alt="Slow-cooked Dal Makhani 150g" class="w-[172px] h-[172px] rounded-[20px] object-cover shrink-0" />
+              <div>
+                <span class="px-3 py-1 rounded-full bg-[#E8F7F0] text-[#158259] text-[12px] font-extrabold">VALUE PICK · 150 g</span>
+                <div class="text-[25px] font-extrabold mt-[10px] leading-[1.15]">Dal Makhani</div>
+                <div class="flex items-baseline gap-3 mt-[8px]">
+                  <span class="text-[42px] font-extrabold text-[#FF5200] leading-none">₹39</span>
+                  <span class="text-[17px] text-[#93959F] line-through">₹149 meal</span>
+                </div>
+                <div class="text-[14px] font-semibold text-[#686B78] mt-[6px]">1 college = 1 mapped store (PIN 382355)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Phone Mockup -->
+        <div class="anim ambient-float absolute right-[92px] top-[96px] w-[540px] h-[850px] rounded-[54px] bg-[#181C29] p-[18px] shadow-[0_36px_90px_rgba(24,28,41,0.28)]">
+          <div class="w-full h-full rounded-[40px] bg-white overflow-hidden p-[28px] flex flex-col">
+            <div class="w-[120px] h-[10px] rounded-full bg-[#181C29]/15 mx-auto mb-[24px]"></div>
+            <div class="px-4 py-2 rounded-full bg-[#FFEDE3] text-[#FF5200] text-[14px] font-extrabold text-center tracking-[0.06em]">
+              PIN 382355 · IIT GANDHINAGAR
+            </div>
+            <div class="text-[32px] font-extrabold mt-[22px] text-[#181C29]">Mess++ Tonight</div>
+            <div class="flex flex-wrap gap-2 mt-[14px]">
+              <span class="px-3 py-1 rounded-full bg-[#E8F7F0] text-[#158259] text-[14px] font-bold">✓ Rice</span>
+              <span class="px-3 py-1 rounded-full bg-[#E8F7F0] text-[#158259] text-[14px] font-bold">✓ Roti</span>
+              <span class="px-3 py-1 rounded-full bg-[#E8F7F0] text-[#158259] text-[14px] font-bold">✓ Dal</span>
+              <span class="px-3 py-1 rounded-full bg-[#FEECEE] text-[#E23744] text-[14px] font-bold line-through">Lauki</span>
+            </div>
+
+            <div class="mt-[26px] border-2 border-[#FF5200] bg-[#FFF6F1] rounded-[24px] p-[20px]">
+              <div class="flex items-center justify-between">
+                <span class="text-[12px] font-extrabold text-[#FF5200] tracking-[0.08em]">SELECTED ADD-ON</span>
+                <span class="px-2.5 py-0.5 rounded bg-[#E8F7F0] text-[#158259] text-[12px] font-extrabold">VEG</span>
+              </div>
+              <div class="text-[22px] font-extrabold mt-[6px]">Paneer Butter Masala</div>
+              <div class="text-[15px] text-[#686B78] mt-[4px]">150 g · Hostel Mess Courtyard</div>
+              <div class="flex items-center justify-between mt-[14px] text-[15px] font-bold">
+                <span>Batch: 48 / 60</span>
+                <span class="text-[#1BA672]">✓ Min met (34)</span>
+              </div>
+              <div class="h-[10px] rounded-full bg-white overflow-hidden mt-[8px]">
+                <div class="bar-fill-x h-full rounded-full bg-gradient-to-r from-[#FC8019] to-[#FF5200]" style="width:80%"></div>
+              </div>
+            </div>
+
+            <div class="mt-[20px] px-4 py-3 rounded-[16px] bg-[#FEF3C7] text-[#92400E] text-[15px] font-bold text-center">
+              Status: Reserved · Awaiting batch lock
+            </div>
+
+            <div class="mt-[18px] text-[14px] text-[#686B78] space-y-2 border-t border-dashed border-[#E2DDD8] pt-[16px]">
+              <div class="flex justify-between"><span>Checkout window</span><strong class="text-[#181C29]">11 AM – 3 PM</strong></div>
+              <div class="flex justify-between"><span>Pickup drop</span><strong class="text-[#181C29]">8:00 PM – 8:45 PM</strong></div>
+              <div class="flex justify-between"><span>Shared delivery fee</span><strong class="text-[#1BA672]">FREE</strong></div>
+            </div>
+
+            <a href="https://mehu2807-a11y.github.io/swiggy-campus-kitchen/" target="_blank" rel="noopener" class="mt-auto block w-full py-[18px] rounded-full bg-gradient-to-r from-[#FF5200] to-[#FC8019] text-white text-center text-[20px] font-extrabold shadow-[0_14px_32px_rgba(255,82,0,0.35)] hover:scale-[1.02] transition-transform">
+              Reserve My Side · ₹59 →
+            </a>
+          </div>
+        </div>
+
+        <div class="absolute bottom-[32px] left-[92px] right-[92px] flex items-center justify-between text-[15px] text-[#7B8092]">
+          <span>Slide 2 of 5 (Core Pitch) · Illustrative menu &amp; prices — replace with dated written kitchen quotes before submission.</span>
+          <span class="font-extrabold text-[#FF5200]">02 / 08</span>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           SLIDE 3: OPERATING MODEL (4 Stages + Branching Decision Flow)
+           layout: timeline/process-flow
+           ================================================================= -->
+      <section class="slide bg-white text-[#181C29]" data-slide="3" data-notes="The forecast helps reserve kitchen capacity; it does not authorise cooking. Only confirmed orders do. At cutoff, we branch cleanly: minimum met produces one aggregate kitchen production sheet; minimum missed cancels the item and keeps payment status separate from order status so cancelled never falsely implies refunded.">
+        <div class="absolute top-0 right-0 w-[680px] h-[8px] bg-gradient-to-r from-[#FF5200] to-[#FC8019]"></div>
+        <div class="absolute left-[92px] top-[72px] right-[92px]">
+          <div class="anim inline-block px-5 py-2 rounded-full bg-[#FFEDE3] text-[#FF5200] text-[15px] font-extrabold tracking-[0.12em] uppercase">
+            03 · User Journey &amp; Operating Model
+          </div>
+          <h2 data-editable class="anim font-display text-[66px] leading-[1.05] font-bold tracking-[-0.025em] mt-[22px]">
+            60 individual choices become <span class="text-[#FF5200]">one kitchen batch.</span>
+          </h2>
+
+          <!-- 4 Stages -->
+          <div class="anim grid grid-cols-4 gap-[34px] mt-[58px] relative">
+            <div class="bg-[#FFF8F4] border border-[#EDE6E0] rounded-[28px] p-[32px] relative">
+              <div class="w-[54px] h-[54px] rounded-[16px] bg-[#181C29] text-white text-[22px] font-extrabold grid place-items-center">01</div>
+              <div class="text-[28px] font-extrabold mt-[22px]">Before Booking</div>
+              <p class="text-[19px] text-[#4B5063] mt-[12px] leading-[1.45]">Verify mess menu, forecast demand &amp; compare written kitchen quotes.</p>
+              <span class="inline-block mt-[22px] px-4 py-1.5 rounded-full bg-[#EFF6FF] text-[#2563EB] text-[13px] font-extrabold">LIVE / MANUAL</span>
+            </div>
+            <div class="bg-[#FFF8F4] border border-[#EDE6E0] rounded-[28px] p-[32px] relative">
+              <div class="w-[54px] h-[54px] rounded-[16px] bg-[#FF5200] text-white text-[22px] font-extrabold grid place-items-center">02</div>
+              <div class="text-[28px] font-extrabold mt-[22px]">11 AM – 3 PM</div>
+              <p class="text-[19px] text-[#4B5063] mt-[12px] leading-[1.45]">Students reserve individually inside Checkout Window at a fixed price.</p>
+              <span class="inline-block mt-[22px] px-4 py-1.5 rounded-full bg-[#FFEDE3] text-[#FF5200] text-[13px] font-extrabold">DEMO WEB APP</span>
+            </div>
+            <div class="bg-[#FFF8F4] border border-[#EDE6E0] rounded-[28px] p-[32px] relative">
+              <div class="w-[54px] h-[54px] rounded-[16px] bg-[#FC8019] text-white text-[22px] font-extrabold grid place-items-center">03</div>
+              <div class="text-[28px] font-extrabold mt-[22px]">3:00 PM Cutoff</div>
+              <p class="text-[19px] text-[#4B5063] mt-[12px] leading-[1.45]">Check minimum, safe trip capacity &amp; payment; release confirmed count.</p>
+              <span class="inline-block mt-[22px] px-4 py-1.5 rounded-full bg-[#FEF3C7] text-[#92400E] text-[13px] font-extrabold">SIMULATED RULE</span>
+            </div>
+            <div class="bg-[#FFF8F4] border border-[#EDE6E0] rounded-[28px] p-[32px] relative">
+              <div class="w-[54px] h-[54px] rounded-[16px] bg-[#1BA672] text-white text-[22px] font-extrabold grid place-items-center">04</div>
+              <div class="text-[28px] font-extrabold mt-[22px]">8:00 PM Pickup</div>
+              <p class="text-[19px] text-[#4B5063] mt-[12px] leading-[1.45]">Scan single-use <code>CK-XXXX</code> QR pass; reject duplicate scans live.</p>
+              <span class="inline-block mt-[22px] px-4 py-1.5 rounded-full bg-[#E8F7F0] text-[#158259] text-[13px] font-extrabold">TEAM-BUILT</span>
+            </div>
+          </div>
+
+          <!-- Branching Decision Outcomes -->
+          <div class="anim grid grid-cols-2 gap-[34px] mt-[38px]">
+            <div class="bg-[#E8F7F0] border-2 border-[#1BA672] rounded-[26px] p-[30px]">
+              <div class="text-[23px] font-extrabold text-[#158259]">✓ Minimum Met (≥ 34 Portions) → Confirm &amp; Prepare</div>
+              <p class="text-[19px] text-[#1F2433] mt-[10px] leading-[1.45]">Kitchen receives exact aggregate production sheet (e.g. 60 × 150 g = 9.0 kg). Sealed batch dispatches at 7:15 PM.</p>
+            </div>
+            <div class="bg-[#FEECEE] border-2 border-[#E23744] rounded-[26px] p-[30px]">
+              <div class="text-[23px] font-extrabold text-[#E23744]">✕ Minimum Missed (&lt; 34) → Cancel &amp; Reverse Payment</div>
+              <p class="text-[19px] text-[#1F2433] mt-[10px] leading-[1.45]">Order status = <em>Cancelled</em>; payment status stored separately (<em>Refund Initiated</em>). Zero automatic substitutions.</p>
+            </div>
+          </div>
+
+          <!-- 3 Stakeholder Strip -->
+          <div class="anim grid grid-cols-3 gap-[34px] mt-[34px]">
+            <div class="border border-[#EAE4DF] rounded-[24px] p-[28px] bg-white">
+              <div class="text-[14px] font-extrabold tracking-[0.08em] text-[#FF5200]">KITCHEN PARTNER</div>
+              <p class="text-[19px] text-[#4B5063] mt-[10px] leading-[1.45]">Competes on delivered cost, quality &amp; reliability — zero speculative cooking waste.</p>
+            </div>
+            <div class="border border-[#EAE4DF] rounded-[24px] p-[28px] bg-white">
+              <div class="text-[14px] font-extrabold tracking-[0.08em] text-[#FF5200]">DELIVERY PARTNER</div>
+              <p class="text-[19px] text-[#4B5063] mt-[10px] leading-[1.45]">Compensated trip with agreed load (≤60 portions), scheduled pickup &amp; bounded wait.</p>
+            </div>
+            <div class="rounded-[24px] p-[28px] bg-[#181C29] text-white">
+              <div class="text-[14px] font-extrabold tracking-[0.08em] text-[#FC8019]">STUDENT</div>
+              <p class="text-[19px] text-[#E4E7F0] mt-[10px] leading-[1.45]">Gets a confirmed hot side with a 15-sec QR pickup — or a clear cancellation outcome.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="absolute bottom-[32px] left-[92px] right-[92px] flex items-center justify-between text-[15px] text-[#7B8092]">
+          <span>Slide 3 of 5 (Core Pitch) · Illustrative 60-portion dinner. Swiggy MCP discovery optional; bidding, batching &amp; pickup are team-built.</span>
+          <span class="font-extrabold text-[#FF5200]">03 / 08</span>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           SLIDE 4: BUSINESS IMPACT + INTERACTIVE 60→61 TRIP-CLIFF SIMULATOR!
+           layout: chart/waterfall-plus-interactive
+           ================================================================= -->
+      <section class="slide bg-[#FFF8F4] text-[#181C29]" data-slide="4" data-notes="Do not call ₹3,540 platform revenue — ₹240 (₹4/portion) remains before fixed costs and displacement. Drag the interactive slider right on this slide from 60 to 61 to show judges how portion 61 triggers a second ₹180 delivery trip and drops contribution to ₹69! Our survey shows 11/53 (20.8%) would have used Swiggy/Zomato — right near the 12-order break-even threshold.">
+        <div class="absolute top-0 left-0 w-full h-[8px] bg-gradient-to-r from-[#FF5200] to-[#FC8019]"></div>
+        <div class="absolute left-[92px] top-[64px] right-[92px]">
+          <div class="flex items-end justify-between">
+            <div>
+              <div class="anim inline-block px-5 py-2 rounded-full bg-[#FFEDE3] text-[#FF5200] text-[15px] font-extrabold tracking-[0.12em] uppercase">
+                04 · Business Impact &amp; Live Simulator
+              </div>
+              <h2 data-editable class="anim font-display text-[62px] leading-[1.06] font-bold tracking-[-0.025em] mt-[18px]">
+                Can a <span class="text-[#FF5200]">₹59 side</span> pay for its own delivery?
+              </h2>
+            </div>
+            <span class="anim px-5 py-2.5 rounded-full bg-[#181C29] text-white text-[15px] font-bold">Scenario · Not Swiggy Financials</span>
+          </div>
+
+          <div class="grid grid-cols-[1.18fr_0.82fr] gap-[34px] mt-[36px]">
+            <!-- Left: Animated Waterfall Card -->
+            <div class="anim bg-white border border-[#EAE4DF] rounded-[28px] p-[34px] shadow-[0_14px_40px_rgba(24,28,41,0.06)]">
+              <div class="flex items-center justify-between mb-[16px]">
+                <span class="text-[20px] font-extrabold">One Illustrative Dinner (60 Portions × ₹59)</span>
+                <span class="text-[15px] font-bold text-[#1BA672]">Contribution: ₹4 / portion</span>
+              </div>
+              <div class="h-[430px] relative">
+                <!-- Baseline Grid -->
+                <div class="absolute inset-0 flex flex-col justify-between text-[13px] text-[#93959F] pointer-events-none">
+                  <div class="border-b border-dashed border-[#ECE6E1]">₹4,000</div>
+                  <div class="border-b border-dashed border-[#ECE6E1]">₹3,000</div>
+                  <div class="border-b border-dashed border-[#ECE6E1]">₹2,000</div>
+                  <div class="border-b border-dashed border-[#ECE6E1]">₹1,000</div>
+                  <div class="border-b border-[#D9D3CE]">₹0</div>
+                </div>
+                <!-- Bars -->
+                <div class="absolute inset-x-[68px] bottom-0 top-[14px] grid grid-cols-5 gap-[28px] items-end">
+                  <div class="h-full flex flex-col justify-end items-center">
+                    <span class="text-[18px] font-extrabold text-[#181C29] mb-2">₹3,540</span>
+                    <div class="bar-fill-y w-full rounded-t-[14px] bg-[#181C29]" style="height:88.5%"></div>
+                  </div>
+                  <div class="h-full flex flex-col justify-end items-center pb-[18%]">
+                    <span class="text-[18px] font-extrabold text-[#E23744] mb-2">−₹2,820</span>
+                    <div class="bar-fill-y w-full rounded-[10px] bg-[#E23744]" style="height:70.5%"></div>
+                  </div>
+                  <div class="h-full flex flex-col justify-end items-center pb-[13.5%]">
+                    <span class="text-[18px] font-extrabold text-[#B45309] mb-2">−₹180</span>
+                    <div class="bar-fill-y w-full rounded-[6px] bg-[#F59E0B]" style="height:4.5%"></div>
+                  </div>
+                  <div class="h-full flex flex-col justify-end items-center pb-[6%]">
+                    <span class="text-[18px] font-extrabold text-[#C2410C] mb-2">−₹300</span>
+                    <div class="bar-fill-y w-full rounded-[8px] bg-[#FF5200]" style="height:7.5%"></div>
+                  </div>
+                  <div class="h-full flex flex-col justify-end items-center">
+                    <span class="text-[19px] font-extrabold text-[#1BA672] mb-2">₹240</span>
+                    <div class="bar-fill-y w-full rounded-t-[10px] bg-[#1BA672]" style="height:6%"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="grid grid-cols-5 gap-[28px] px-[68px] mt-[14px] text-center text-[15px] font-bold text-[#4B5063]">
+                <span>Collections<br /><span class="text-[12px] text-[#8A8F9E]">60 × ₹59</span></span>
+                <span>Kitchen + Pack<br /><span class="text-[12px] text-[#8A8F9E]">60 × ₹47</span></span>
+                <span>Pay &amp; Issues<br /><span class="text-[12px] text-[#8A8F9E]">60 × ₹3</span></span>
+                <span>Trip + Staff<br /><span class="text-[12px] text-[#8A8F9E]">₹180 + ₹120</span></span>
+                <span class="text-[#158259]">Contribution<br /><span class="text-[12px]">Pre-disp.</span></span>
+              </div>
+            </div>
+
+            <!-- Right: LIVE Interactive Trip-Cliff Simulator! -->
+            <div class="anim flex flex-col gap-[22px]">
+              <div class="bg-[#181C29] text-white rounded-[28px] p-[32px] shadow-[0_24px_60px_rgba(24,28,41,0.22)]">
+                <div class="flex items-center justify-between">
+                  <span class="text-[14px] font-extrabold tracking-[0.1em] text-[#FC8019]">LIVE INTERACTIVE SIMULATOR</span>
+                  <div class="flex gap-2">
+                    <button type="button" class="sim-preset px-3 py-1 rounded-full bg-white/10 hover:bg-[#FF5200] text-[13px] font-bold" data-q="34">34</button>
+                    <button type="button" class="sim-preset px-3 py-1 rounded-full bg-[#FF5200] text-[13px] font-bold" data-q="60">60</button>
+                    <button type="button" class="sim-preset px-3 py-1 rounded-full bg-white/10 hover:bg-[#E23744] text-[13px] font-bold" data-q="61">61!</button>
+                    <button type="button" class="sim-preset px-3 py-1 rounded-full bg-white/10 hover:bg-[#1BA672] text-[13px] font-bold" data-q="100">100</button>
+                  </div>
+                </div>
+                <div class="flex items-baseline justify-between mt-[18px]">
+                  <div>
+                    <div class="text-[14px] text-[#A8B0C4]">Confirmed Portions (Q)</div>
+                    <div class="text-[54px] font-extrabold leading-none mt-1" id="deckSimQ">60</div>
+                  </div>
+                  <div class="text-right">
+                    <div class="text-[14px] text-[#A8B0C4]">Batch Contribution</div>
+                    <div class="text-[54px] font-extrabold leading-none mt-1 text-[#34D399]" id="deckSimContrib">₹240</div>
+                  </div>
+                </div>
+                <input type="range" min="20" max="110" value="60" id="deckSimSlider" class="pitch-slider mt-[22px]" aria-label="Simulate confirmed portions" />
+                <div class="flex items-center justify-between text-[15px] text-[#CBD0DE] mt-[14px]">
+                  <span>Delivery trips: <strong class="text-white" id="deckSimTrips">1 trip</strong></span>
+                  <span>Per portion: <strong class="text-white" id="deckSimPer">₹4.00</strong></span>
+                </div>
+                <div id="deckSimAlert" class="mt-[16px] px-4 py-2.5 rounded-[14px] bg-[#E8F7F0]/15 border border-[#34D399]/40 text-[#6EE7B7] text-[15px] font-bold">
+                  ✓ Sweet spot! Try clicking 61! to see the 2nd-trip cliff.
+                </div>
+              </div>
+
+              <!-- Displacement Stress Test -->
+              <div class="bg-[#FEECEE] border-2 border-[#E23744] rounded-[26px] p-[28px]">
+                <div class="text-[15px] font-extrabold text-[#E23744] tracking-[0.06em]">⚠ DISPLACEMENT STRESS TEST (FROM SURVEY)</div>
+                <p class="text-[19px] text-[#181C29] mt-[10px] leading-[1.4]">
+                  <strong>11 / 53 (20.8%)</strong> said they would have ordered Swiggy/Zomato otherwise.
+                </p>
+                <p class="text-[16px] text-[#4B5063] mt-[8px]">
+                  At 60 portions ≈ <strong>12.5 orders × ₹20 = ₹250</strong> lost — wiping out the ₹240 margin! Pilot must measure real displacement.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom 3 Cards -->
+          <div class="anim grid grid-cols-3 gap-[26px] mt-[26px]">
+            <div class="bg-[#FEF3C7] rounded-[22px] px-[28px] py-[20px] flex items-center justify-between">
+              <div><div class="text-[13px] font-extrabold text-[#92400E]">FIRST BREAK-EVEN</div><div class="text-[34px] font-extrabold text-[#181C29]">34 portions</div></div>
+              <span class="text-[15px] font-bold text-[#92400E]">Leaves ₹6 buffer</span>
+            </div>
+            <div class="bg-[#E8F7F0] rounded-[22px] px-[28px] py-[20px] flex items-center justify-between">
+              <div><div class="text-[13px] font-extrabold text-[#158259]">SURVEY MEDIAN SPEND</div><div class="text-[34px] font-extrabold text-[#181C29]">₹82.5</div></div>
+              <span class="text-[15px] font-bold text-[#158259]">₹59 saves ~₹24</span>
+            </div>
+            <div class="bg-[#181C29] text-white rounded-[22px] px-[28px] py-[20px] flex items-center justify-between">
+              <div><div class="text-[13px] font-extrabold text-[#FC8019]">PILOT ACTUALS</div><div class="text-[30px] font-extrabold">Not Measured</div></div>
+              <span class="text-[14px] text-[#A8B0C4]">Next 8-dinner test</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="absolute bottom-[32px] left-[92px] right-[92px] flex items-center justify-between text-[15px] text-[#7B8092]">
+          <span>Slide 4 of 5 (Core Pitch) · Assumes ₹47 kitchen payout, ₹3 variable, ₹180/trip (≤60), ₹120 pickup staff. Excludes taxes &amp; dev.</span>
+          <span class="font-extrabold text-[#FF5200]">04 / 08</span>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           SLIDE 5: EXECUTION ASK & ROADMAP (Dark Closing + Returning Thali)
+           layout: closing/roadmap
+           ================================================================= -->
+      <section class="slide bg-[#181C29] text-white" data-slide="5" data-notes="At 480 paid portions the example brings in ₹28,320, so after ₹2,000 setup costs the trial is ₹80 short before contingency. We are asking to test a repeatable dinner — not claiming the trial pays for development. Expand only if all 4 gates pass.">
+        <div class="ambient-orb absolute -top-[140px] -right-[160px] w-[820px] h-[820px] rounded-full bg-[radial-gradient(circle,rgba(255,82,0,0.22)_0%,rgba(255,82,0,0)_68%)] pointer-events-none"></div>
+        <div class="absolute top-0 left-0 w-[920px] h-[8px] bg-gradient-to-r from-[#FF5200] to-[#FC8019]"></div>
+
+        <div class="absolute left-[92px] top-[72px] right-[92px]">
+          <div class="anim inline-block px-5 py-2 rounded-full bg-[#242A3D] text-[#FC8019] text-[15px] font-extrabold tracking-[0.12em] uppercase border border-white/10">
+            05 · Execution &amp; Future Growth
+          </div>
+          <h2 data-editable class="anim font-display text-[66px] leading-[1.06] font-bold tracking-[-0.025em] mt-[20px]">
+            Prove one dinner <span class="text-[#FF5200]">before</span> expanding the menu.
+          </h2>
+
+          <div class="grid grid-cols-[1.2fr_0.8fr] gap-[36px] mt-[38px]">
+            <!-- Left: Pilot Envelope & 4 Gates -->
+            <div class="anim bg-[#242A3D] border border-white/10 rounded-[30px] p-[38px]">
+              <div class="text-[14px] font-extrabold tracking-[0.1em] text-[#FC8019]">THE ASK · 8-DINNER TEST AT IIT GANDHINAGAR (382355)</div>
+              <p class="text-[24px] font-bold text-white mt-[12px] leading-[1.35]">
+                1 kitchen per dinner · 2 sides (₹59 Paneer, ₹39 Dal) · 1 staffed pickup zone · test extended 4:00 PM cutoff.
+              </p>
+
+              <div class="bg-[#181C29] rounded-[22px] p-[26px] mt-[26px] flex items-center gap-[32px] border border-white/10">
+                <div class="text-[66px] font-extrabold text-[#FF5200] leading-none shrink-0">₹<span class="counter" data-target="28400">0</span></div>
+                <div class="text-[18px] text-[#CBD0DE] leading-[1.45]">
+                  Planned outlay + <strong class="text-white">₹3,000 contingency</strong> before receipts.<br />
+                  480 paid portions = ₹28,320 collected (₹80 short after ₹2,000 setup).
+                </div>
+              </div>
+
+              <div class="text-[14px] font-extrabold tracking-[0.1em] text-[#34D399] mt-[28px] mb-[14px]">EXPAND ONLY IF ALL 4 GATES PASS</div>
+              <div class="grid grid-cols-2 gap-[16px]">
+                <div class="px-5 py-4 rounded-[18px] bg-[#1BA672]/18 border border-[#1BA672]/35 text-[19px] font-bold">✓ ≥ 30% paid 14-day repeat</div>
+                <div class="px-5 py-4 rounded-[18px] bg-[#1BA672]/18 border border-[#1BA672]/35 text-[19px] font-bold">✓ ≥ 95% on-time availability</div>
+                <div class="px-5 py-4 rounded-[18px] bg-[#1BA672]/18 border border-[#1BA672]/35 text-[19px] font-bold">✓ Positive contrib. post-disp.</div>
+                <div class="px-5 py-4 rounded-[18px] bg-[#1BA672]/18 border border-[#1BA672]/35 text-[19px] font-bold">✓ Zero safety incidents</div>
+              </div>
+            </div>
+
+            <!-- Right: 3 Conditional Bets + Upgraded Thali -->
+            <div class="anim flex flex-col gap-[20px]">
+              <div class="bg-white text-[#181C29] rounded-[24px] p-[24px]">
+                <div class="text-[13px] font-extrabold text-[#FF5200] tracking-[0.08em]">IF KITCHEN COSTS DROP AT VOLUME</div>
+                <div class="text-[22px] font-extrabold mt-[6px]">→ Group price-drop tiers (binding savings only)</div>
+              </div>
+              <div class="bg-white text-[#181C29] rounded-[24px] p-[24px]">
+                <div class="text-[13px] font-extrabold text-[#FF5200] tracking-[0.08em]">IF REGIONAL DISHES REQUESTED</div>
+                <div class="text-[22px] font-extrabold mt-[6px]">→ Reverse Kitchen weekend specials</div>
+              </div>
+              <div class="bg-white text-[#181C29] rounded-[24px] p-[24px]">
+                <div class="text-[13px] font-extrabold text-[#FF5200] tracking-[0.08em]">IF CLUB DEMAND &amp; VOLUME HOLD</div>
+                <div class="text-[22px] font-extrabold mt-[6px]">→ Campus OS for events &amp; festivals</div>
+              </div>
+              <div class="ambient-float rounded-[26px] overflow-hidden border border-white/15 shadow-[0_24px_60px_rgba(0,0,0,0.45)] flex-1">
+                <img src="assets/hero-plate.jpg" alt="Upgraded thali closing visual" class="w-full h-[250px] object-cover block" />
+              </div>
+            </div>
+          </div>
+
+          <p data-editable class="anim font-display text-[40px] font-bold mt-[30px] text-white">
+            One campus. One dinner. <span class="text-[#FC8019]">Will students pay again?</span>
+          </p>
+        </div>
+
+        <div class="absolute bottom-[32px] left-[92px] right-[92px] flex items-center justify-between text-[15px] text-[#7F869B]">
+          <span>Slide 5 of 5 (Core Pitch — print Slides 1–5 for competition PDF) · Proposed thresholds &amp; illustrative budget.</span>
+          <span class="font-extrabold text-[#FC8019]">05 / 08</span>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           SLIDE 6: APPENDIX A — SURVEY SPEND & DISPLACEMENT (N = 53)
+           layout: stats/kpis-plus-charts
+           ================================================================= -->
+      <section class="slide bg-white text-[#181C29]" data-slide="6" data-notes="All messy text entries (e.g. '150-200', 'Swiggy/Zomato 200-250', '₹120', 'Not applicable') were cleaned transparently in survey_clean.csv. Median spend is ₹82.5 across 50 valid buyers. 79.2% of counterfactual responses are incremental to Swiggy, while 20.8% (11/53) represent potential displacement.">
+        <div class="absolute top-0 left-0 w-full h-[8px] bg-gradient-to-r from-[#FF5200] to-[#FC8019]"></div>
+        <div class="absolute left-[92px] top-[64px] right-[92px]">
+          <div class="anim inline-block px-5 py-2 rounded-full bg-[#FFEDE3] text-[#FF5200] text-[15px] font-extrabold tracking-[0.12em] uppercase">
+            Appendix A · Cleaned Survey Data (N = 53)
+          </div>
+          <h2 data-editable class="anim font-display text-[58px] leading-[1.06] font-bold tracking-[-0.025em] mt-[18px]">
+            What students actually spend — and what gets displaced.
+          </h2>
+
+          <div class="anim grid grid-cols-4 gap-[26px] mt-[32px]">
+            <div class="bg-[#FFF8F4] border border-[#EAE4DF] rounded-[24px] p-[26px]">
+              <div class="text-[13px] font-extrabold text-[#FF5200]">MEAN LAST SPEND</div>
+              <div class="text-[52px] font-extrabold mt-[6px]">₹<span class="counter" data-target="92.1" data-dec="1">0</span></div>
+              <div class="text-[16px] text-[#7B8092]">n = 50 valid numeric entries</div>
+            </div>
+            <div class="bg-[#FFF8F4] border border-[#EAE4DF] rounded-[24px] p-[26px]">
+              <div class="text-[13px] font-extrabold text-[#FF5200]">MEDIAN SPEND</div>
+              <div class="text-[52px] font-extrabold mt-[6px]">₹<span class="counter" data-target="82.5" data-dec="1">0</span></div>
+              <div class="text-[16px] text-[#7B8092]">IQR: ₹70 – ₹100 (Range ₹20–225)</div>
+            </div>
+            <div class="bg-[#E8F7F0] border border-[#1BA672]/40 rounded-[24px] p-[26px]">
+              <div class="text-[13px] font-extrabold text-[#158259]">FULL MEAL MEDIAN</div>
+              <div class="text-[52px] font-extrabold mt-[6px]">₹<span class="counter" data-target="92.5" data-dec="1">0</span></div>
+              <div class="text-[16px] text-[#158259] font-semibold">₹59 side saves ~₹34 vs meal</div>
+            </div>
+            <div class="bg-[#FEECEE] border-2 border-[#E23744] rounded-[24px] p-[26px]">
+              <div class="text-[13px] font-extrabold text-[#E23744]">DISPLACEMENT RISK</div>
+              <div class="text-[52px] font-extrabold mt-[6px] text-[#E23744]"><span class="counter" data-target="20.8" data-dec="1">0</span>%</div>
+              <div class="text-[16px] text-[#4B5063]">11 / 53 chose Swiggy/Zomato</div>
+            </div>
+          </div>
+
+          <div class="anim mt-[30px] bg-white border border-[#EAE4DF] rounded-[30px] p-[28px] shadow-[0_14px_40px_rgba(24,28,41,0.05)]">
+            <img src="charts/chart_s6_spend_cf.png" alt="Spend histogram and counterfactual displacement chart" class="w-full h-[495px] object-contain mx-auto" />
+          </div>
+        </div>
+
+        <div class="absolute bottom-[32px] left-[92px] right-[92px] flex items-center justify-between text-[15px] text-[#7B8092]">
+          <span>Appendix Slide 6 · Cleaned from raw Google Form CSV ('150-200' → ₹175 midpoint; '200-250' → ₹225; 'Not applicable' → blank).</span>
+          <span class="font-extrabold text-[#FF5200]">06 / 08</span>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           SLIDE 7: APPENDIX B — INTENT & FIXABLE BARRIERS
+           layout: chart/dual-plus-action-row
+           ================================================================= -->
+      <section class="slide bg-[#FFF8F4] text-[#181C29]" data-slide="7" data-notes="Top-2 box pre-book intent (score 4-5) is 34.0% (18/53; mean 2.64/5). Crucially, the top two objections — 3 PM cutoff (32%) and walking to pickup at 8 PM (28%) — represent 60.4% of all responses and are operational fixes we can test directly before scaling.">
+        <div class="absolute top-0 left-[380px] w-[1160px] h-[8px] bg-gradient-to-r from-[#FF5200] to-[#FC8019]"></div>
+        <div class="absolute left-[92px] top-[64px] right-[92px]">
+          <div class="anim inline-block px-5 py-2 rounded-full bg-[#FFEDE3] text-[#FF5200] text-[15px] font-extrabold tracking-[0.12em] uppercase">
+            Appendix B · Adoption Intent &amp; Barriers
+          </div>
+          <h2 data-editable class="anim font-display text-[58px] leading-[1.06] font-bold tracking-[-0.025em] mt-[18px]">
+            <span class="text-[#FF5200]">60% of barriers</span> are operational — not lack of demand.
+          </h2>
+
+          <div class="anim mt-[28px] bg-white border border-[#EAE4DF] rounded-[30px] p-[28px] shadow-[0_14px_40px_rgba(24,28,41,0.05)]">
+            <img src="charts/chart_s7_intent_barriers.png" alt="Pre-book likelihood 1-5 and top barriers horizontal bar chart" class="w-full h-[505px] object-contain mx-auto" />
+          </div>
+
+          <div class="anim grid grid-cols-3 gap-[26px] mt-[26px]">
+            <div class="bg-[#181C29] text-white rounded-[26px] p-[30px]">
+              <div class="text-[14px] font-extrabold text-[#FC8019] tracking-[0.08em]">FIX 1 · EXTEND CUTOFF (32%)</div>
+              <div class="text-[24px] font-extrabold mt-[10px]">17 / 53: "3 PM too early"</div>
+              <p class="text-[17px] text-[#CBD0DE] mt-[8px]">Test 4:00 PM cutoff + live Checkout Window countdown timer.</p>
+            </div>
+            <div class="bg-white border border-[#EAE4DF] rounded-[26px] p-[30px]">
+              <div class="text-[14px] font-extrabold text-[#FF5200] tracking-[0.08em]">FIX 2 · HOSTEL PICKUP (28%)</div>
+              <div class="text-[24px] font-extrabold mt-[10px]">15 / 53: Walk / class clash</div>
+              <p class="text-[17px] text-[#4B5063] mt-[8px]">Place 3 close hostel desks + test a late-evening pickup slot.</p>
+            </div>
+            <div class="bg-white border border-[#EAE4DF] rounded-[26px] p-[30px]">
+              <div class="text-[14px] font-extrabold text-[#FF5200] tracking-[0.08em]">FIX 3 · VALUE ANCHORING (17%)</div>
+              <div class="text-[24px] font-extrabold mt-[10px]">9 / 53: "Price too high"</div>
+              <p class="text-[17px] text-[#4B5063] mt-[8px]">Lead with ₹39 Dal Makhani alongside ₹59 Paneer; ₹0 delivery fee.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="absolute bottom-[32px] left-[92px] right-[92px] flex items-center justify-between text-[15px] text-[#7B8092]">
+          <span>Appendix Slide 7 · 17 (cutoff) + 15 (pickup walk/timing) = 32 of 53 responses (60.4%) — directly testable in our 8-dinner pilot.</span>
+          <span class="font-extrabold text-[#FF5200]">07 / 08</span>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           SLIDE 8: APPENDIX C — DATA QUALITY & LIVE PROTOTYPE
+           layout: two-column/audit-and-demo
+           ================================================================= -->
+      <section class="slide bg-[#181C29] text-white" data-slide="8" data-notes="Highlight analytical honesty: we flagged 7 single-section skip-logic mismatches and caught the WTP anomaly (₹72 among likely buyers vs ₹170 among unlikely buyers). Share the live IIT Gandhinagar (382355) ordering & collection web app right beside it!">
+        <div class="ambient-orb absolute -bottom-[180px] -right-[120px] w-[780px] h-[780px] rounded-full bg-[radial-gradient(circle,rgba(255,82,0,0.22)_0%,rgba(255,82,0,0)_68%)] pointer-events-none"></div>
+        <div class="absolute top-0 left-0 w-full h-[8px] bg-gradient-to-r from-[#FF5200] to-[#FC8019]"></div>
+
+        <div class="absolute left-[92px] top-[72px] right-[92px]">
+          <div class="anim inline-block px-5 py-2 rounded-full bg-[#242A3D] text-[#FC8019] text-[15px] font-extrabold tracking-[0.12em] uppercase border border-white/10">
+            Appendix C · Data Hygiene &amp; Live Demo
+          </div>
+          <h2 data-editable class="anim font-display text-[60px] leading-[1.06] font-bold tracking-[-0.025em] mt-[20px]">
+            Honest data audit &amp; live IIT Gandhinagar prototype.
+          </h2>
+
+          <div class="grid grid-cols-2 gap-[36px] mt-[38px]">
+            <!-- Left: Audit Cards -->
+            <div class="anim bg-[#242A3D] border border-white/10 rounded-[30px] p-[34px] space-y-[18px]">
+              <div class="text-[14px] font-extrabold tracking-[0.1em] text-[#FC8019]">CLEANING LOG &amp; ANOMALY CHECK</div>
+              <div class="bg-[#181C29] rounded-[20px] p-[22px]">
+                <div class="text-[20px] font-extrabold text-[#FF5200]">Messy Spend Text Cleaned</div>
+                <p class="text-[17px] text-[#CBD0DE] mt-1">'150-200' → ₹175 · 'Swiggy 200-250' → ₹225 · '₹120' → ₹120 · 'Not applicable' → blank (n = 50 valid).</p>
+              </div>
+              <div class="bg-[#181C29] rounded-[20px] p-[22px]">
+                <div class="text-[20px] font-extrabold text-[#FF5200]">7 Skip-Logic Mismatches Flagged</div>
+                <p class="text-[17px] text-[#CBD0DE] mt-1">Single-section form allowed 1 'Yes + N/A' and 6 'No + action'. All preserved via <code>consistent_flag</code> in <code>survey_clean.csv</code>.</p>
+              </div>
+              <div class="bg-[#181C29] rounded-[20px] p-[22px] border border-[#E23744]/50">
+                <div class="text-[20px] font-extrabold text-[#F87171]">Critical WTP Anomaly Caught</div>
+                <p class="text-[17px] text-[#CBD0DE] mt-1">Likely buyers (4–5): median WTP = <strong class="text-[#34D399]">₹72</strong> (realistic!). Unlikely buyers (1–2): median WTP = <strong>₹170</strong> despite saying 'Price too high'.</p>
+              </div>
+              <div class="bg-[#181C29] rounded-[20px] p-[22px]">
+                <div class="text-[20px] font-extrabold text-[#34D399]">One-Click Rebuilds &amp; Inline Editing</div>
+                <p class="text-[17px] text-[#CBD0DE] mt-1">Press <kbd class="px-2 py-0.5 rounded bg-white/10">E</kbd> right here to edit any slide text live, or update <code>survey_raw.csv</code> &amp; re-run Python scripts.</p>
+              </div>
+            </div>
+
+            <!-- Right: Live Prototype -->
+            <div class="anim bg-white text-[#181C29] rounded-[30px] p-[38px] flex flex-col">
+              <div class="text-[14px] font-extrabold tracking-[0.1em] text-[#FF5200]">LIVE WORKING PROTOTYPE · PINCODE 382355</div>
+              <div class="text-[30px] font-extrabold leading-[1.2] mt-[12px] text-[#181C29]">
+                IIT Gandhinagar<br />Campus Kitchen Web App
+              </div>
+              <a href="https://mehu2807-a11y.github.io/swiggy-campus-kitchen/" target="_blank" rel="noopener" class="inline-block mt-[12px] text-[18px] font-bold text-[#FF5200] underline decoration-[#FFD4BF] underline-offset-4">
+                mehu2807-a11y.github.io/swiggy-campus-kitchen/ ↗
+              </a>
+
+              <ul class="mt-[28px] space-y-[16px] text-[19px] font-semibold text-[#4B5063]">
+                <li>✓ Pincode-mapped 1-store-per-college routing (<code>382355</code>)</li>
+                <li>✓ Live Checkout Time Window (<code>11 AM – 3 PM</code>) with auto-lock</li>
+                <li>✓ 2-column Student Checkout + Coupons (<code>CAMPUS10</code>)</li>
+                <li>✓ Single-use <code>CK-XXXX</code> QR pass + duplicate-scan rejection</li>
+                <li>✓ 3 Role Portals: Customer · Restaurant Partner · Admin</li>
+                <li>✓ Interactive <code>60 → 61</code> Unit Economics Simulator</li>
+              </ul>
+
+              <div class="mt-auto pt-[26px] flex gap-4">
+                <a href="https://mehu2807-a11y.github.io/swiggy-campus-kitchen/" target="_blank" rel="noopener" class="flex-1 py-[18px] rounded-full bg-[#FF5200] text-white text-center text-[20px] font-extrabold shadow-[0_14px_30px_rgba(255,82,0,0.3)] hover:bg-[#E64900] transition-colors">
+                  Open Live Store Demo ↗
+                </a>
+                <button type="button" onclick="window.print()" class="px-7 py-[18px] rounded-full border-2 border-[#EAE4DF] text-[#181C29] text-[18px] font-extrabold hover:border-[#FF5200] transition-colors">
+                  Print PDF
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="absolute bottom-[32px] left-[92px] right-[92px] flex items-center justify-between text-[15px] text-[#7F869B]">
+          <span>Press S for Speaker Notes · E to Edit Text · G for Slide Grid · F for Fullscreen · Arrows / Space to Navigate</span>
+          <span class="font-extrabold text-[#FC8019]">08 / 08</span>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- FLOATING PRESENTER CONTROLS (outside fixed stage — top-right so footers stay 100% clear) -->
+  <div class="deck-controls flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#181C29]/92 backdrop-blur-md border border-white/15 shadow-[0_12px_36px_rgba(0,0,0,0.45)] text-white text-[12px] font-bold whitespace-nowrap">
+    <button type="button" id="prevBtn" class="px-2.5 py-1 rounded-full hover:bg-white/15 transition whitespace-nowrap" title="Previous (←)">←</button>
+    <span id="slideCounter" class="px-2 tabular-nums text-[#FFD4BF] whitespace-nowrap shrink-0">1 / 8</span>
+    <button type="button" id="nextBtn" class="px-2.5 py-1 rounded-full hover:bg-white/15 transition whitespace-nowrap" title="Next (→)">→</button>
+    <span class="w-px h-4 bg-white/20 mx-0.5 shrink-0"></span>
+    <button type="button" id="notesBtn" class="px-2.5 py-1 rounded-full hover:bg-white/15 transition whitespace-nowrap" title="Speaker Notes (S)">Notes</button>
+    <button type="button" id="gridBtn" class="px-2.5 py-1 rounded-full hover:bg-white/15 transition whitespace-nowrap" title="Overview (G)">Grid</button>
+    <button type="button" id="editBtn" class="px-2.5 py-1 rounded-full hover:bg-white/15 transition whitespace-nowrap" title="Edit Text (E)">Edit</button>
+    <button type="button" id="fullBtn" class="px-2.5 py-1 rounded-full hover:bg-[#FF5200] transition whitespace-nowrap" title="Fullscreen (F)">Full</button>
+  </div>
+
+  <!-- SPEAKER NOTES DRAWER -->
+  <div id="notesPanel" class="notes-panel hidden fixed top-6 right-6 w-[380px] max-w-[90vw] bg-[#181C29]/95 text-white border border-white/15 rounded-[20px] p-5 shadow-[0_24px_60px_rgba(0,0,0,0.5)] z-[1100]">
+    <div class="flex items-center justify-between mb-2">
+      <span class="text-[12px] font-extrabold tracking-[0.1em] text-[#FC8019]">SPEAKER NOTES · <span id="notesSlideLabel">SLIDE 1</span></span>
+      <button type="button" id="closeNotesBtn" class="text-white/70 hover:text-white text-[20px] leading-none">&times;</button>
+    </div>
+    <p id="notesText" class="text-[14px] text-[#E2E6F0] leading-relaxed"></p>
+  </div>
+
+  <!-- SLIDE OVERVIEW GRID -->
+  <div id="overviewOverlay" class="overview-overlay hidden fixed inset-0 bg-[#11131B]/95 backdrop-blur-md z-[1200] p-10 overflow-y-auto">
+    <div class="max-w-[1100px] mx-auto">
+      <div class="flex items-center justify-between mb-6 text-white">
+        <h3 class="text-[24px] font-extrabold">All 8 Slides — Jump to Any Slide</h3>
+        <button type="button" id="closeGridBtn" class="px-4 py-2 rounded-full bg-white/10 hover:bg-[#FF5200] font-bold">Close (Esc)</button>
+      </div>
+      <div id="overviewGrid" class="grid grid-cols-2 md:grid-cols-4 gap-4"></div>
+    </div>
+  </div>
+
+  <!-- INLINE EDIT BADGE -->
+  <div id="editBadge" class="edit-badge hidden fixed top-5 left-5 z-[1100] px-4 py-2 rounded-full bg-[#FF5200] text-white text-[13px] font-extrabold shadow-lg">
+    EDIT MODE ON — Click any outlined text to edit · Press E to finish · Ctrl+S saves HTML
+  </div>
+
+  <script>
+    (function () {
+      const stage = document.getElementById("deckStage");
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      const total = slides.length;
+      let current = 0;
+      let editMode = false;
+      const slideMeta = [
+        "01 · Campus Insight (45/53)",
+        "02 · Solution: Mess++",
+        "03 · Operating Model",
+        "04 · Economics & Live Sim",
+        "05 · Pilot Ask & Roadmap",
+        "06 · Spend & Displacement",
+        "07 · Intent & Barriers",
+        "08 · Audit & Live App"
+      ];
+
+      /* 1. Uniform 1920x1080 Stage Scaling */
+      function fitStage() {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const scale = Math.min(vw / 1920, vh / 1080);
+        const tx = (vw - 1920 * scale) / 2;
+        const ty = (vh - 1080 * scale) / 2;
+        stage.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+      }
+      window.addEventListener("resize", fitStage);
+      fitStage();
+
+      /* 2. GSAP Entrance Choreography per Slide */
+      function animateSlide(slide) {
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || typeof gsap === "undefined") {
+          slide.querySelectorAll(".counter").forEach(el => {
+            const dec = Number(el.dataset.dec || 0);
+            el.textContent = Number(el.dataset.target).toFixed(dec);
+          });
+          return;
+        }
+        const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
+        const items = slide.querySelectorAll(".anim");
+        const barsX = slide.querySelectorAll(".bar-fill-x");
+        const barsY = slide.querySelectorAll(".bar-fill-y");
+        const counters = slide.querySelectorAll(".counter");
+
+        gsap.killTweensOf([...items, ...barsX, ...barsY]);
+        tl.fromTo(items,
+          { y: 38, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.72, stagger: 0.08, clearProps: "transform" },
+          0
+        );
+        if (barsX.length) {
+          tl.fromTo(barsX, { scaleX: 0 }, { scaleX: 1, duration: 0.85, stagger: 0.1, ease: "power2.out" }, 0.25);
+        }
+        if (barsY.length) {
+          tl.fromTo(barsY, { scaleY: 0 }, { scaleY: 1, duration: 0.82, stagger: 0.09, ease: "power2.out" }, 0.22);
+        }
+        counters.forEach(el => {
+          const target = Number(el.dataset.target || 0);
+          const dec = Number(el.dataset.dec || 0);
+          const obj = { val: 0 };
+          tl.to(obj, {
+            val: target,
+            duration: 0.78,
+            ease: "power2.out",
+            onUpdate: () => {
+              el.textContent = dec > 0 ? obj.val.toFixed(dec) : Math.round(obj.val).toLocaleString("en-IN");
+            },
+            onComplete: () => {
+              el.textContent = dec > 0 ? target.toFixed(dec) : target.toLocaleString("en-IN");
+            }
+          }, 0.16);
+        });
+      }
+
+      /* 3. Slide Switching */
+      function goTo(idx) {
+        const next = Math.max(0, Math.min(total - 1, idx));
+        slides.forEach((s, i) => {
+          s.classList.toggle("active", i === next);
+        });
+        current = next;
+        document.getElementById("slideCounter").textContent = `${current + 1} / ${total}`;
+        document.getElementById("notesSlideLabel").textContent = `SLIDE ${current + 1}`;
+        document.getElementById("notesText").textContent = slides[current].dataset.notes || "";
+        animateSlide(slides[current]);
+      }
+
+      document.getElementById("prevBtn").onclick = () => goTo(current - 1);
+      document.getElementById("nextBtn").onclick = () => goTo(current + 1);
+
+      /* 4. Notes Drawer */
+      const notesPanel = document.getElementById("notesPanel");
+      const toggleNotes = () => notesPanel.classList.toggle("hidden");
+      document.getElementById("notesBtn").onclick = toggleNotes;
+      document.getElementById("closeNotesBtn").onclick = () => notesPanel.classList.add("hidden");
+
+      /* 5. Overview Grid */
+      const ov = document.getElementById("overviewOverlay");
+      const ovGrid = document.getElementById("overviewGrid");
+      function openGrid() {
+        ovGrid.innerHTML = slideMeta.map((label, i) => `
+          <button type="button" data-jump="${i}" class="text-left p-5 rounded-[18px] border ${i === current ? 'border-[#FF5200] bg-[#FF5200]/20' : 'border-white/15 bg-white/5 hover:border-[#FF5200]'} text-white transition">
+            <div class="text-[12px] font-extrabold text-[#FC8019]">SLIDE ${i + 1}</div>
+            <div class="text-[17px] font-bold mt-1">${label.replace(/^\d+ · /, '')}</div>
+          </button>
+        `).join("");
+        ovGrid.querySelectorAll("[data-jump]").forEach(b => {
+          b.onclick = () => { goTo(Number(b.dataset.jump)); ov.classList.add("hidden"); };
+        });
+        ov.classList.remove("hidden");
+      }
+      document.getElementById("gridBtn").onclick = openGrid;
+      document.getElementById("closeGridBtn").onclick = () => ov.classList.add("hidden");
+
+      /* 6. Inline Editing (E key) */
+      function toggleEdit() {
+        editMode = !editMode;
+        document.body.classList.toggle("editing", editMode);
+        document.getElementById("editBadge").classList.toggle("hidden", !editMode);
+        document.querySelectorAll("[data-editable]").forEach(el => {
+          el.contentEditable = editMode ? "true" : "false";
+        });
+      }
+      document.getElementById("editBtn").onclick = toggleEdit;
+
+      /* 7. Fullscreen (F key) */
+      function toggleFull() {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+        else document.exitFullscreen?.();
+      }
+      document.getElementById("fullBtn").onclick = toggleFull;
+
+      /* 8. Keyboard + Touch Swipe Navigation */
+      document.addEventListener("keydown", e => {
+        if (editMode && e.target.isContentEditable) {
+          if (e.key === "Escape") toggleEdit();
+          return;
+        }
+        if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") { e.preventDefault(); goTo(current + 1); }
+        else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); goTo(current - 1); }
+        else if (e.key.toLowerCase() === "s") toggleNotes();
+        else if (e.key.toLowerCase() === "g") { ov.classList.contains("hidden") ? openGrid() : ov.classList.add("hidden"); }
+        else if (e.key.toLowerCase() === "e") toggleEdit();
+        else if (e.key.toLowerCase() === "f") toggleFull();
+        else if (e.key === "Escape") { ov.classList.add("hidden"); notesPanel.classList.add("hidden"); }
+      });
+
+      let touchStartX = 0;
+      document.addEventListener("touchstart", e => { touchStartX = e.touches[0].clientX; }, { passive: true });
+      document.addEventListener("touchend", e => {
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        if (Math.abs(dx) > 60) goTo(dx < 0 ? current + 1 : current - 1);
+      }, { passive: true });
+
+      /* 9. Live Interactive 60 -> 61 Trip-Cliff Simulator on Slide 4 */
+      const simSlider = document.getElementById("deckSimSlider");
+      function updateDeckSim(q) {
+        q = Number(q);
+        const trips = Math.ceil(q / 60);
+        const contrib = 9 * q - 180 * trips - 120;
+        const per = contrib / q;
+        document.getElementById("deckSimQ").textContent = q;
+        const cEl = document.getElementById("deckSimContrib");
+        cEl.textContent = (contrib < 0 ? "−₹" : "₹") + Math.abs(contrib);
+        cEl.style.color = contrib >= 0 ? "#34D399" : "#F87171";
+        document.getElementById("deckSimTrips").textContent = `${trips} trip${trips > 1 ? "s" : ""}`;
+        document.getElementById("deckSimPer").textContent = (per < 0 ? "−₹" : "₹") + Math.abs(per).toFixed(2);
+
+        const alertEl = document.getElementById("deckSimAlert");
+        if (q === 61 || (q > 60 && q <= 65)) {
+          alertEl.className = "mt-[16px] px-4 py-2.5 rounded-[14px] bg-[#FEECEE]/20 border border-[#F87171]/60 text-[#FCA5A5] text-[15px] font-bold";
+          alertEl.textContent = `⚠ Trip Cliff! Portion ${q} triggers trip #2 (−₹180) — margin drops sharply!`;
+        } else if (contrib < 0) {
+          alertEl.className = "mt-[16px] px-4 py-2.5 rounded-[14px] bg-[#FEECEE]/20 border border-[#F87171]/60 text-[#FCA5A5] text-[15px] font-bold";
+          alertEl.textContent = `✕ Below break-even (34 portions). Do not confirm on these terms.`;
+        } else if (q === 60) {
+          alertEl.className = "mt-[16px] px-4 py-2.5 rounded-[14px] bg-[#E8F7F0]/15 border border-[#34D399]/40 text-[#6EE7B7] text-[15px] font-bold";
+          alertEl.textContent = `✓ Sweet spot! Try clicking 61! to see the 2nd-trip cliff.`;
+        } else {
+          alertEl.className = "mt-[16px] px-4 py-2.5 rounded-[14px] bg-white/10 border border-white/20 text-white text-[15px] font-bold";
+          alertEl.textContent = `✓ Viable batch at ${trips} trip${trips > 1 ? "s" : ""} (break-even = 34 portions).`;
+        }
+
+        document.querySelectorAll(".sim-preset").forEach(btn => {
+          btn.style.background = Number(btn.dataset.q) === q ? "#FF5200" : "rgba(255,255,255,0.1)";
+        });
+      }
+      if (simSlider) {
+        simSlider.addEventListener("input", e => updateDeckSim(e.target.value));
+        document.querySelectorAll(".sim-preset").forEach(btn => {
+          btn.onclick = () => { simSlider.value = btn.dataset.q; updateDeckSim(btn.dataset.q); };
+        });
+      }
+
+      /* 10. Boot Slide 1 */
+      goTo(0);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+{
+  "N": 53,
+  "X_yes": 45,
+  "X_pct": 84.9,
+  "no_count": 8,
+  "yes_actions_ABC": {
+    "Bought side only": 17,
+    "Bought full meal": 15,
+    "Made do / skipped": 12,
+    "N/A": 1
+  },
+  "all_actions": {
+    "Bought full meal": 18,
+    "Bought side only": 18,
+    "Made do / skipped": 14,
+    "N/A": 3
+  },
+  "likelihood": {
+    "mean": 2.64,
+    "median": 2.0,
+    "counts": {
+      "1": 18,
+      "2": 11,
+      "3": 6,
+      "4": 8,
+      "5": 10
+    },
+    "top2_4_5": 18,
+    "top2_pct": 34.0,
+    "score_3": 6,
+    "low_1_2": 29
+  },
+  "spend": {
+    "n_valid": 50,
+    "mean": 92.1,
+    "median": 82.5,
+    "min": 20.0,
+    "max": 225.0,
+    "q25": 70.0,
+    "q75": 100.0,
+    "full_meal_mean": 105.3,
+    "full_meal_median": 92.5,
+    "side_only_mean": 94.4,
+    "side_only_median": 85.0,
+    "channels": {
+      "Unspecified (amount only)": 44,
+      "Local / nearby restaurant": 3,
+      "Did not buy": 3,
+      "Campus outlet": 2,
+      "Delivery app": 1
+    }
+  },
+  "wtp": {
+    "n_valid": 53,
+    "mean": 130.1,
+    "median": 130.0,
+    "min": 59.0,
+    "max": 200.0,
+    "ge_59": 53,
+    "ge_59_pct": 100.0,
+    "ge_69": 47,
+    "ge_69_pct": 88.7,
+    "le_59": 4,
+    "b60_100": 16,
+    "gt_100": 33
+  },
+  "counterfactual_all": {
+    "Eaten only the mess food": 19,
+    "Bought from the campus canteen": 14,
+    "Ordered a full meal on Swiggy/Zomato": 11,
+    "Skipped dinner / eaten snacks": 9
+  },
+  "counterfactual_yes": {
+    "Eaten only the mess food": 17,
+    "Bought from the campus canteen": 11,
+    "Ordered a full meal on Swiggy/Zomato": 9,
+    "Skipped dinner / eaten snacks": 8
+  },
+  "barriers": {
+    "3 PM cutoff too early": 17,
+    "Pickup walk / timing": 15,
+    "Price too high": 9,
+    "Prefer full meal": 7,
+    "Mess / canteen fine": 4,
+    "Speed & packaging quality": 1
+  },
+  "inconsistent_rows": 7,
+  "note_100_to_200_wtp_count": 39,
+  "wtp_high_likelihood_median": 72.0,
+  "wtp_low_likelihood_median": 170.0
+}
