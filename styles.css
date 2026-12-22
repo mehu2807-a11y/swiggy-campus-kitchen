@@ -816,6 +816,161 @@ code {
   max-width: 530px;
 }
 
+/* Tonight's Checkout / Ordering Window Card */
+.window-card {
+  background: #FFFFFF;
+  border: 1.5px solid var(--orange-border);
+  border-radius: var(--radius-md);
+  padding: 13px 15px;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow-sm);
+  max-width: 540px;
+}
+
+.window-card.closed {
+  border-color: #F7C5CA;
+  background: #FFF9F9;
+}
+
+.window-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.window-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.window-status-pill.open {
+  background: var(--green-bg);
+  color: var(--green-dark);
+}
+
+.window-status-pill.closed {
+  background: var(--red-bg);
+  color: var(--red);
+}
+
+.win-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: pulse 1.6s infinite;
+}
+
+.window-status-pill.closed .win-dot {
+  animation: none;
+}
+
+.window-timer {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--orange);
+}
+
+.window-timeline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 9px;
+}
+
+.win-slot {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.win-slot-label {
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.win-slot strong {
+  font-size: 0.82rem;
+  color: var(--text);
+  margin-top: 2px;
+}
+
+.win-arrow {
+  color: var(--orange);
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+
+.window-progress-bar {
+  height: 6px;
+  background: var(--surface-alt);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  margin-bottom: 7px;
+}
+
+.window-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #1BA672 0%, #FC8019 72%, #FF5200 100%);
+  border-radius: var(--radius-pill);
+  transition: width 0.5s ease;
+}
+
+.window-card.closed .window-progress-fill {
+  background: var(--red);
+  width: 100% !important;
+}
+
+.window-note {
+  margin: 0;
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.window-closed-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--red-bg);
+  color: var(--red);
+  border: 1.5px solid #F7C5CA;
+  border-radius: var(--radius-md);
+  padding: 13px 16px;
+  margin-bottom: 20px;
+  font-size: 0.88rem;
+}
+
+.window-closed-banner span {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--text-2);
+  font-weight: 500;
+}
+
+.btn-window-closed {
+  background: var(--surface-alt);
+  color: var(--muted);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 10px;
+  padding: 8px 14px;
+  font-weight: 700;
+  font-size: 0.76rem;
+  cursor: not-allowed;
+}
+
 /* Tonight's Mess Menu Strip */
 .mess-strip {
   background: #FFFFFF;

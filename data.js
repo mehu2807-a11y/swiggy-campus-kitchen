@@ -14,6 +14,7 @@ window.CAMPUS_SEED = {
 
   settings: {
     defaultPincode: "382355",
+    orderOpenTime: "11:00 AM",
     cutoffTimeLabel: "3:00 PM",
     pickupWindowLabel: "8:00 PM – 8:45 PM",
     batchMin: 34,
@@ -35,7 +36,9 @@ window.CAMPUS_SEED = {
       city: "Gandhinagar",
       pincodes: ["382355"],
       kitchenName: "SpiceCraft Kitchen",
+      orderOpenTime: "11:00 AM",
       cutoffTime: "3:00 PM",
+      checkoutWindowOpen: true,
       pickupWindow: "8:00 PM – 8:45 PM",
       status: "Active",
       batchMin: 34,

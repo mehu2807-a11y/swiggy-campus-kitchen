@@ -7,10 +7,10 @@
 (function () {
   "use strict";
 
-  const STORAGE_KEY = "swiggy_campus_kitchen_state_v4";
-  const SESSION_KEY = "swiggy_campus_kitchen_session_v4";
-  const CART_KEY = "swiggy_campus_kitchen_cart_v4";
-  const PIN_KEY = "swiggy_campus_kitchen_pincode_v4";
+  const STORAGE_KEY = "swiggy_campus_kitchen_state_v5";
+  const SESSION_KEY = "swiggy_campus_kitchen_session_v5";
+  const CART_KEY = "swiggy_campus_kitchen_cart_v5";
+  const PIN_KEY = "swiggy_campus_kitchen_pincode_v5";
 
   const STATUS_FLOW = ["Reserved", "Confirmed", "Preparing", "Ready", "Collected", "Cancelled"];
 
@@ -122,6 +122,11 @@
 
   function getActiveStore() {
     return ui.activeStoreId ? getStoreById(ui.activeStoreId) : null;
+  }
+
+  function isCheckoutWindowOpen(store = getActiveStore()) {
+    if (!store) return false;
+    return store.checkoutWindowOpen !== false;
   }
 
   function getPartnerStore() {
@@ -294,12 +299,22 @@
      ------------------------------------------------------------------------ */
   const cutoffTarget = Date.now() + (state.settings.cutoffHoursFromNow || 2.25) * 3600 * 1000;
   function updateCountdown() {
+    const store = getActiveStore();
+    const open = isCheckoutWindowOpen(store);
     const diff = Math.max(0, cutoffTarget - Date.now());
     const h = String(Math.floor(diff / 3600000)).padStart(2, "0");
     const m = String(Math.floor((diff % 3600000) / 60000)).padStart(2, "0");
     const s = String(Math.floor((diff % 60000) / 1000)).padStart(2, "0");
     const el = $("#cutoffCountdown");
-    if (el) el.textContent = diff > 0 ? `Cutoff in ${h}:${m}:${s}` : "Cutoff reached · Batch locked";
+    const cardTimer = $("#winCardCountdown");
+    if (!open) {
+      if (el) el.textContent = "Checkout Window Closed";
+      if (cardTimer) cardTimer.textContent = `Opens ${store?.orderOpenTime || "11:00 AM"}`;
+      return;
+    }
+    const text = diff > 0 ? `Closes in ${h}:${m}:${s}` : "Cutoff reached · Batch locked";
+    if (el) el.textContent = text;
+    if (cardTimer) cardTimer.textContent = text;
   }
 
   /* ------------------------------------------------------------------------
@@ -325,8 +340,17 @@
 
   function renderHeader() {
     const store = getActiveStore();
-    $("#topCutoffText").textContent = store ? store.cutoffTime : state.settings.cutoffTimeLabel;
-    $("#topPickupText").textContent = store ? store.pickupWindow.split("–")[0].trim() : state.settings.pickupWindowLabel.split("–")[0].trim();
+    const winOpen = isCheckoutWindowOpen(store);
+    const openLabel = store?.orderOpenTime || state.settings.orderOpenTime || "11:00 AM";
+    const cutoffLabel = store ? store.cutoffTime : state.settings.cutoffTimeLabel;
+    const pickupStart = store ? store.pickupWindow.split("–")[0].trim() : state.settings.pickupWindowLabel.split("–")[0].trim();
+
+    $("#topOpenTimeText").textContent = openLabel;
+    $("#topCutoffText").textContent = cutoffLabel;
+    $("#topPickupText").textContent = pickupStart;
+    $("#topWindowBadge").textContent = winOpen ? "Checkout Window Open:" : "Checkout Window Closed:";
+    const topDot = $("#topWindowDot");
+    if (topDot) topDot.style.background = winOpen ? "#34D399" : "#F87171";
 
     $("#selectedPincodeLabel").textContent = store ? `PIN ${ui.activePincode} · STORE` : `PIN ${ui.activePincode} · UNMAPPED`;
     $("#selectedPickupName").textContent = store ? store.collegeName : "Select campus";
@@ -409,6 +433,30 @@
 
     unserv.classList.add("hidden");
     serv.classList.remove("hidden");
+
+    // Live Checkout / Ordering Time Window Card
+    const winOpen = isCheckoutWindowOpen(store);
+    const openTime = store.orderOpenTime || state.settings.orderOpenTime || "11:00 AM";
+    const closeTime = store.cutoffTime || state.settings.cutoffTimeLabel || "3:00 PM";
+    const cardEl = $("#checkoutWindowCard");
+    if (cardEl) {
+      cardEl.classList.toggle("closed", !winOpen);
+      const pill = $("#winStatusPill");
+      pill.className = `window-status-pill ${winOpen ? "open" : "closed"}`;
+      $("#winStatusText").textContent = winOpen ? "CHECKOUT WINDOW OPEN" : "CHECKOUT WINDOW CLOSED";
+      $("#winOrderRange").textContent = `${openTime} – ${closeTime}`;
+      $("#winCutoffSingle").textContent = `${closeTime} Lock`;
+      $("#winPickupRange").textContent = store.pickupWindow;
+      $("#winNoteText").innerHTML = winOpen
+        ? `Place your order &amp; check out before <strong>${esc(closeTime)}</strong> to join tonight's shared batch. Missed minimums auto-cancel &amp; reverse.`
+        : `Ordering is currently locked for batch cooking. Next checkout window opens at <strong>${esc(openTime)}</strong>.`;
+    }
+    const closedBanner = $("#windowClosedBanner");
+    if (closedBanner) {
+      closedBanner.classList.toggle("hidden", winOpen);
+      $("#windowClosedSub").textContent = `Ordering locked for tonight's ${store.pickupWindow} pickup batch. Next checkout window opens at ${openTime}.`;
+    }
+    updateCountdown();
 
     $("#messDateLabel").textContent = `${store.shortName.toUpperCase()} · ${getTodayLabel()}`;
     const chips = (store.messMenu || []).map(item =>
@@ -494,6 +542,7 @@
     }
     empty.classList.add("hidden");
 
+    const winOpen = isCheckoutWindowOpen(getActiveStore());
     grid.innerHTML = dishes.map(d => {
       const qty = cart[d.id] || 0;
       const pct = Math.min(100, Math.round((d.batchBooked / d.batchCap) * 100));
@@ -530,13 +579,15 @@
               </div>
               ${!d.available
                 ? `<span class="status-pill st-cancelled">Sold Out</span>`
-                : qty === 0
-                  ? `<button class="btn-add-dish" type="button" data-add-dish="${esc(d.id)}">ADD +</button>`
-                  : `<div class="qty-stepper">
-                      <button class="qty-btn" type="button" data-dec-dish="${esc(d.id)}" aria-label="Decrease quantity">−</button>
-                      <span class="qty-val">${qty}</span>
-                      <button class="qty-btn" type="button" data-inc-dish="${esc(d.id)}" aria-label="Increase quantity">+</button>
-                    </div>`
+                : !winOpen
+                  ? `<button class="btn-window-closed" type="button" disabled title="Checkout window is closed">Window Closed</button>`
+                  : qty === 0
+                    ? `<button class="btn-add-dish" type="button" data-add-dish="${esc(d.id)}">ADD +</button>`
+                    : `<div class="qty-stepper">
+                        <button class="qty-btn" type="button" data-dec-dish="${esc(d.id)}" aria-label="Decrease quantity">−</button>
+                        <span class="qty-val">${qty}</span>
+                        <button class="qty-btn" type="button" data-inc-dish="${esc(d.id)}" aria-label="Increase quantity">+</button>
+                      </div>`
               }
             </div>
           </div>
@@ -576,6 +627,10 @@
     const store = getActiveStore();
     if (!store || !store.availableItemIds.includes(dishId)) {
       showToast("This item is not available at your selected pincode.", "error");
+      return;
+    }
+    if (delta > 0 && !isCheckoutWindowOpen(store)) {
+      showToast(`Checkout window is closed — opens at ${store.orderOpenTime || "11:00 AM"}.`, "error");
       return;
     }
     const dish = state.menuItems.find(m => m.id === dishId);
@@ -710,6 +765,10 @@
     const store = getActiveStore();
     if (!store || getCartCount() === 0) {
       showToast("Add a side to your cart first.", "info");
+      return;
+    }
+    if (!isCheckoutWindowOpen(store)) {
+      showToast(`Checkout window is closed — opens at ${store.orderOpenTime || "11:00 AM"}.`, "error");
       return;
     }
     closeCart();
@@ -869,6 +928,10 @@
   function placeOrder() {
     const store = getActiveStore();
     if (!store) return;
+    if (!isCheckoutWindowOpen(store)) {
+      showToast(`Checkout window is closed — batch locked for pickup.`, "error");
+      return;
+    }
     const entries = Object.entries(cart).filter(([, q]) => q > 0);
     if (!entries.length) return;
 
@@ -972,7 +1035,9 @@
           </div>
           ${!d.available
             ? `<span class="status-pill st-cancelled">Sold Out</span>`
-            : `<button class="btn-primary" type="button" id="modalAddBtn">${qty > 0 ? `Add Another (${qty} in cart)` : `Reserve Side · ${fmtINR(d.price)}`}</button>`
+            : !isCheckoutWindowOpen(store)
+              ? `<button class="btn-window-closed" type="button" disabled>Checkout Window Closed</button>`
+              : `<button class="btn-primary" type="button" id="modalAddBtn">${qty > 0 ? `Add Another (${qty} in cart)` : `Reserve Side · ${fmtINR(d.price)}`}</button>`
           }
         </div>
       </div>
@@ -2092,14 +2157,25 @@
         };
       });
     } else if (ui.adminTab === "settings") {
+      const st = state.stores[0];
+      const winOpen = isCheckoutWindowOpen(st);
       content.innerHTML = `
         <div class="panel-card">
-          <div class="panel-head"><h3>Global Defaults &amp; Reset</h3></div>
+          <div class="panel-head">
+            <h3>Student Checkout Window Control · ${esc(st.shortName)} (${esc(st.pincodes[0])})</h3>
+            <span class="status-pill ${winOpen ? "st-collected" : "st-cancelled"}">${winOpen ? "WINDOW OPEN" : "WINDOW CLOSED"}</span>
+          </div>
+          <p class="muted" style="margin:0 0 14px;">Control the time window during which students can add items and check out for tonight's dinner batch.</p>
           <form id="adminSettingsForm" class="two-col-form">
+            <div class="field"><label>Order / Checkout Open Time</label><input id="setOpenTime" value="${esc(st.orderOpenTime || state.settings.orderOpenTime || "11:00 AM")}" placeholder="11:00 AM" /></div>
+            <div class="field"><label>Checkout Close / Cutoff Time</label><input id="setCutoff" value="${esc(st.cutoffTime || state.settings.cutoffTimeLabel)}" placeholder="3:00 PM" /></div>
+            <div class="field"><label>Campus Pickup Window</label><input id="setPickupWin" value="${esc(st.pickupWindow || state.settings.pickupWindowLabel)}" placeholder="8:00 PM – 8:45 PM" /></div>
             <div class="field"><label>Default Landing Pincode</label><input id="setDefaultPin" value="${esc(state.settings.defaultPincode)}" maxlength="6" /></div>
-            <div class="field"><label>Default Cutoff Label</label><input id="setCutoff" value="${esc(state.settings.cutoffTimeLabel)}" /></div>
             <div style="grid-column:1 / -1;display:flex;gap:10px;flex-wrap:wrap;">
-              <button class="btn-primary btn-sm" type="submit">Save Defaults</button>
+              <button class="btn-primary btn-sm" type="submit">Save Checkout Window Times</button>
+              <button class="${winOpen ? "btn-outline-danger" : "btn-secondary"} btn-sm" type="button" id="toggleWindowBtn">
+                ${winOpen ? "Close Checkout Window Now" : "Re-open Checkout Window"}
+              </button>
               <button class="btn-outline-danger btn-sm" type="button" id="resetDemoDataBtn">Reset All Demo Data</button>
             </div>
           </form>
@@ -2107,10 +2183,25 @@
       `;
       $("#adminSettingsForm").onsubmit = e => {
         e.preventDefault();
+        const openT = $("#setOpenTime").value.trim() || "11:00 AM";
+        const closeT = $("#setCutoff").value.trim() || "3:00 PM";
+        const pickW = $("#setPickupWin").value.trim() || "8:00 PM – 8:45 PM";
+        st.orderOpenTime = openT;
+        st.cutoffTime = closeT;
+        st.pickupWindow = pickW;
+        state.settings.orderOpenTime = openT;
+        state.settings.cutoffTimeLabel = closeT;
+        state.settings.pickupWindowLabel = pickW;
         state.settings.defaultPincode = $("#setDefaultPin").value.trim().replace(/\D/g, "") || "382355";
-        state.settings.cutoffTimeLabel = $("#setCutoff").value.trim();
         saveState();
-        showToast("Global defaults saved!", "success");
+        renderAll();
+        showToast(`Checkout window updated: ${openT} – ${closeT}`, "success");
+      };
+      $("#toggleWindowBtn").onclick = () => {
+        st.checkoutWindowOpen = !isCheckoutWindowOpen(st);
+        saveState();
+        renderAll();
+        showToast(st.checkoutWindowOpen ? "Checkout window is now OPEN!" : "Checkout window CLOSED — student ordering locked.", st.checkoutWindowOpen ? "success" : "info");
       };
       $("#resetDemoDataBtn").onclick = () => {
         state = clone(window.CAMPUS_SEED);

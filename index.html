@@ -17,8 +17,8 @@
   <div class="announce-bar" id="announceBar">
     <div class="container announce-inner">
       <div class="announce-left">
-        <span class="pulse-dot"></span>
-        <span><strong>Tonight's Batch Live:</strong> Reserve your side before <strong id="topCutoffText">3:00 PM</strong> · Shared pickup at <strong id="topPickupText">8:00 PM</strong></span>
+        <span class="pulse-dot" id="topWindowDot"></span>
+        <span><strong id="topWindowBadge">Checkout Window Open:</strong> <span id="topOpenTimeText">11:00 AM</span> – <strong id="topCutoffText">3:00 PM</strong> · Pickup at <strong id="topPickupText">8:00 PM</strong></span>
       </div>
       <div class="announce-right">
         <span class="announce-countdown" id="cutoffCountdown">Cutoff in 02:14:38</span>
@@ -158,6 +158,37 @@
             Already paid for rice, roti &amp; dal? Don't spend ₹189 on a second full dinner just to skip tonight's sabzi. Reserve one hot 150 g restaurant side for <strong>₹39–₹59</strong>.
           </p>
 
+          <!-- Tonight's Checkout / Ordering Window Card -->
+          <div class="window-card" id="checkoutWindowCard">
+            <div class="window-card-head">
+              <div class="window-status-pill open" id="winStatusPill">
+                <span class="win-dot"></span>
+                <span id="winStatusText">CHECKOUT WINDOW OPEN</span>
+              </div>
+              <span class="window-timer" id="winCardCountdown">Closes in 02:14:38</span>
+            </div>
+            <div class="window-timeline">
+              <div class="win-slot">
+                <span class="win-slot-label">ORDER / CHECKOUT WINDOW</span>
+                <strong id="winOrderRange">11:00 AM – 3:00 PM</strong>
+              </div>
+              <span class="win-arrow">→</span>
+              <div class="win-slot">
+                <span class="win-slot-label">KITCHEN CUTOFF</span>
+                <strong id="winCutoffSingle">3:00 PM Lock</strong>
+              </div>
+              <span class="win-arrow">→</span>
+              <div class="win-slot">
+                <span class="win-slot-label">CAMPUS PICKUP WINDOW</span>
+                <strong id="winPickupRange">8:00 PM – 8:45 PM</strong>
+              </div>
+            </div>
+            <div class="window-progress-bar">
+              <div class="window-progress-fill" id="winProgressFill" style="width: 62%;"></div>
+            </div>
+            <p class="window-note" id="winNoteText">Place your order &amp; check out before <strong>3:00 PM</strong> to join tonight's shared batch. Missed minimums auto-cancel &amp; reverse.</p>
+          </div>
+
           <!-- Tonight's Verified Mess Menu Strip -->
           <div class="mess-strip" id="messStrip">
             <div class="mess-strip-header">
@@ -271,6 +302,14 @@
     <!-- Menu Section -->
     <section class="menu-section" id="menuSection">
       <div class="container">
+        <!-- Closed Window Alert Banner (shown when Admin closes checkout window) -->
+        <div class="window-closed-banner hidden" id="windowClosedBanner">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <div>
+            <strong>Tonight's checkout window is closed.</strong>
+            <span id="windowClosedSub">Ordering locked for batch cooking. Next checkout window opens tomorrow at 11:00 AM.</span>
+          </div>
+        </div>
         <div class="section-head">
           <div>
             <div class="section-kicker">TONIGHT'S APPROVED KITCHEN · <span id="activeKitchenName">SpiceCraft Kitchen</span></div>
