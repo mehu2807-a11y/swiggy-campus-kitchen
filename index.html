@@ -541,50 +541,15 @@
       <div class="drawer-body" id="cartDrawerBody"></div>
 
       <div class="drawer-footer hidden" id="cartDrawerFooter">
-        <div class="checkout-fields">
-          <div class="field-row">
-            <div class="field">
-              <label for="checkoutName">Your Name</label>
-              <input type="text" id="checkoutName" placeholder="e.g. Aarav Sharma" />
-            </div>
-            <div class="field">
-              <label for="checkoutPhone">Mobile Number</label>
-              <input type="tel" id="checkoutPhone" placeholder="10-digit number" maxlength="10" />
-            </div>
-          </div>
-          <div class="field-row">
-            <div class="field">
-              <label for="checkoutPickup">Pickup Point</label>
-              <select id="checkoutPickup"></select>
-            </div>
-            <div class="field">
-              <label for="checkoutRoom">Hostel / Room (opt.)</label>
-              <input type="text" id="checkoutRoom" placeholder="A-204" />
-            </div>
-          </div>
-          <div class="field">
-            <label>Payment Option (Demo)</label>
-            <div class="payment-options" id="paymentOptions">
-              <label class="pay-opt active"><input type="radio" name="payMethod" value="UPI (GPay / PhonePe)" checked /><span>UPI</span></label>
-              <label class="pay-opt"><input type="radio" name="payMethod" value="Campus Wallet" /><span>Wallet</span></label>
-              <label class="pay-opt"><input type="radio" name="payMethod" value="Pay at Pickup" /><span>At Pickup</span></label>
-            </div>
-          </div>
-          <div class="field">
-            <label class="checkbox-inline">
-              <input type="checkbox" id="partialFulfillCheck" checked />
-              <span>If one item misses minimum, still confirm my other items</span>
-            </label>
-          </div>
-        </div>
         <div class="bill-summary" id="cartBillSummary"></div>
       </div>
     </div>
     <div class="drawer-sticky-cta hidden" id="cartStickyCta">
-      <button class="btn-primary btn-block btn-lg" id="placeOrderBtn" type="button">
-        <span id="placeOrderText">Reserve My Side · ₹59</span>
+      <button class="btn-primary btn-block btn-lg" id="proceedCheckoutBtn" type="button">
+        <span id="proceedCheckoutText">Proceed to Checkout · ₹59</span>
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
       </button>
-      <p class="drawer-disclaimer">Demo checkout — no real money is debited. You'll receive a single-use pickup code instantly.</p>
+      <p class="drawer-disclaimer">Next step: Choose hostel pickup desk, apply coupons &amp; select payment.</p>
     </div>
   </aside>
 
@@ -731,6 +696,169 @@
       <div id="modalPickupSection">
         <div class="pickup-modal-subhead">PICKUP DESK FOR <span id="modalPickupStoreName">IIT GANDHINAGAR</span></div>
         <div id="pickupOptionsList" class="pickup-option-stack"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEDICATED STUDENT CHECKOUT WINDOW -->
+  <div class="modal-backdrop hidden" id="checkoutModal">
+    <div class="modal-card modal-checkout" role="dialog" aria-modal="true" aria-labelledby="checkoutModalTitle">
+      <div class="checkout-modal-header">
+        <div>
+          <span class="dash-kicker">SECURE DEMO CHECKOUT · <span id="chkHeaderStore">IIT GANDHINAGAR (382355)</span></span>
+          <h2 id="checkoutModalTitle" style="margin:2px 0 0;font-size:1.35rem;font-weight:800;">Complete Your Dinner Upgrade</h2>
+        </div>
+        <button class="icon-close" id="closeCheckoutModalBtn" type="button" aria-label="Close checkout window">&times;</button>
+      </div>
+
+      <div class="checkout-layout">
+        <!-- Left Column: Steps 1, 2, 3 -->
+        <div class="checkout-left">
+          <!-- Step 1: Student & Pickup Desk -->
+          <div class="chk-card">
+            <div class="chk-step-head">
+              <span class="chk-step-num">1</span>
+              <div>
+                <h3>Student &amp; Hostel Pickup Details</h3>
+                <span class="muted" style="font-size:0.78rem;">Your single-use pickup code will be linked to this mobile number</span>
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="checkoutName">Full Name *</label>
+                <input type="text" id="checkoutName" placeholder="e.g. Aarav Sharma" />
+              </div>
+              <div class="field">
+                <label for="checkoutPhone">10-Digit Mobile *</label>
+                <input type="tel" id="checkoutPhone" inputmode="numeric" maxlength="10" placeholder="9810012345" />
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="checkoutRoom">Hostel / Room (optional)</label>
+                <input type="text" id="checkoutRoom" placeholder="e.g. Hostel B · 204" />
+              </div>
+              <div class="field">
+                <label for="checkoutNote">Kitchen Note (optional)</label>
+                <input type="text" id="checkoutNote" placeholder="e.g. Medium spicy, add spoon" />
+              </div>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label>Select Campus Pickup Desk *</label>
+              <div id="checkoutPickupCards" class="chk-pickup-grid"></div>
+            </div>
+          </div>
+
+          <!-- Step 2: Coupons & Batch Protection -->
+          <div class="chk-card">
+            <div class="chk-step-head">
+              <span class="chk-step-num">2</span>
+              <div>
+                <h3>Student Offers &amp; Batch Protection</h3>
+                <span class="muted" style="font-size:0.78rem;">Save more or choose partial-order preference</span>
+              </div>
+            </div>
+            <div class="coupon-row">
+              <input type="text" id="couponInput" placeholder="Enter coupon (e.g. CAMPUS10)" />
+              <button class="btn-secondary btn-sm" type="button" id="applyCouponBtn">Apply</button>
+            </div>
+            <div class="coupon-chips" id="couponChips">
+              <button type="button" class="coupon-chip" data-coupon="CAMPUS10"><strong>CAMPUS10</strong> · ₹10 off orders ₹59+</button>
+              <button type="button" class="coupon-chip" data-coupon="FIRSTBITE"><strong>FIRSTBITE</strong> · ₹15 off orders ₹85+</button>
+            </div>
+            <div id="couponFeedback" class="coupon-feedback hidden"></div>
+            <label class="checkbox-inline" style="margin-top:12px;">
+              <input type="checkbox" id="partialFulfillCheck" checked />
+              <span>If one item misses its batch minimum, still confirm my remaining items</span>
+            </label>
+          </div>
+
+          <!-- Step 3: Payment Method (Demo) -->
+          <div class="chk-card">
+            <div class="chk-step-head">
+              <span class="chk-step-num">3</span>
+              <div>
+                <h3>Payment Method <span class="demo-tag-inline">DEMO — NO REAL CHARGE</span></h3>
+                <span class="muted" style="font-size:0.78rem;">Funds are simulated only; payment status is tracked separately</span>
+              </div>
+            </div>
+
+            <div class="chk-pay-methods" id="chkPayMethods">
+              <label class="chk-pay-card active" data-pay-val="UPI (GPay / PhonePe)">
+                <input type="radio" name="payMethod" value="UPI (GPay / PhonePe)" checked />
+                <div class="chk-pay-icon">UPI</div>
+                <div class="chk-pay-copy">
+                  <strong>UPI Instant Pay</strong>
+                  <span>Google Pay, PhonePe, Paytm, BHIM</span>
+                </div>
+              </label>
+
+              <label class="chk-pay-card" data-pay-val="Campus Wallet">
+                <input type="radio" name="payMethod" value="Campus Wallet" />
+                <div class="chk-pay-icon wallet">₹</div>
+                <div class="chk-pay-copy">
+                  <strong>Campus Meal Wallet (Demo)</strong>
+                  <span>Demo balance available: ₹250</span>
+                </div>
+              </label>
+
+              <label class="chk-pay-card" data-pay-val="Card (Demo)">
+                <input type="radio" name="payMethod" value="Card (Demo)" />
+                <div class="chk-pay-icon card">▤</div>
+                <div class="chk-pay-copy">
+                  <strong>Debit / Credit Card (Demo)</strong>
+                  <span>Visa, Mastercard, RuPay</span>
+                </div>
+              </label>
+
+              <label class="chk-pay-card" data-pay-val="Pay at Pickup">
+                <input type="radio" name="payMethod" value="Pay at Pickup" />
+                <div class="chk-pay-icon cash">◎</div>
+                <div class="chk-pay-copy">
+                  <strong>Pay at Pickup Desk</strong>
+                  <span>Scan UPI QR or pay cash at 8 PM handover</span>
+                </div>
+              </label>
+            </div>
+
+            <div id="chkPayDetailBox" class="chk-pay-detail">
+              <label for="upiIdInput" style="font-size:0.74rem;font-weight:700;color:var(--text-2);display:block;margin-bottom:4px;">UPI ID (Demo — optional)</label>
+              <input type="text" id="upiIdInput" placeholder="yourname@okaxis" />
+              <div class="upi-quick-chips">
+                <button type="button" class="chip" data-upi-app="GPay">GPay</button>
+                <button type="button" class="chip" data-upi-app="PhonePe">PhonePe</button>
+                <button type="button" class="chip" data-upi-app="Paytm">Paytm</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Sticky Order Summary -->
+        <aside class="checkout-right">
+          <div class="chk-summary-card">
+            <div class="chk-summary-head">
+              <span class="chk-kitchen-tag" id="chkKitchenTag">SpiceCraft Kitchen</span>
+              <span class="muted" style="font-size:0.76rem;" id="chkPickupWindow">Pickup 8:00 PM – 8:45 PM</span>
+            </div>
+
+            <div id="chkItemsList" class="chk-items-list"></div>
+
+            <div class="bill-summary" id="chkBillSummary" style="margin:12px 0;"></div>
+
+            <div class="chk-guarantee">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span><strong>Zero-Risk Guarantee:</strong> Your order stays <em>Reserved</em> until the cutoff batch minimum is met. Missed batches auto-cancel &amp; reverse payment.</span>
+            </div>
+
+            <button class="btn-primary btn-block btn-lg" id="placeOrderBtn" type="button">
+              <span id="placeOrderText">Reserve My Side · ₹59</span>
+            </button>
+            <button class="btn-secondary btn-block btn-sm" id="backToCartBtn" type="button" style="margin-top:8px;">
+              ← Back to Menu / Cart
+            </button>
+            <p class="drawer-disclaimer">Prototype demo checkout — no real money is debited.</p>
+          </div>
+        </aside>
       </div>
     </div>
   </div>

@@ -2331,6 +2331,323 @@ code {
 }
 
 /* ==========================================================================
+   Dedicated Student Checkout Window
+   ========================================================================== */
+.modal-checkout {
+  width: min(1020px, 100%);
+  padding: 0;
+  overflow: hidden;
+  max-height: 94vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+}
+
+.checkout-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 24px;
+  background: #FFFFFF;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.checkout-layout {
+  display: grid;
+  grid-template-columns: 1.32fr 0.88fr;
+  gap: 20px;
+  padding: 20px 24px 24px;
+  overflow-y: auto;
+  align-items: start;
+}
+
+.checkout-left {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.chk-card {
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+  box-shadow: var(--shadow-xs);
+}
+
+.chk-step-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.chk-step-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--orange);
+  color: #FFFFFF;
+  display: grid;
+  place-items: center;
+  font-size: 0.84rem;
+  font-weight: 800;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.chk-step-head h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.demo-tag-inline {
+  background: var(--amber-bg);
+  color: #92400E;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+}
+
+.chk-pickup-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.chk-pickup-opt {
+  text-align: left;
+  padding: 10px 11px;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  background: #FFFFFF;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.chk-pickup-opt:hover { border-color: var(--orange-border); }
+
+.chk-pickup-opt.active {
+  border-color: var(--orange);
+  background: var(--orange-tint);
+}
+
+.chk-pickup-opt strong {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--text);
+}
+
+.chk-pickup-opt span {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.coupon-row {
+  display: flex;
+  gap: 8px;
+}
+
+.coupon-row input {
+  flex: 1;
+  padding: 9px 12px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 10px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.coupon-row input:focus { border-color: var(--orange); outline: none; }
+
+.coupon-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.coupon-chip {
+  background: var(--orange-tint);
+  border: 1px dashed var(--orange-border);
+  color: var(--text-2);
+  padding: 6px 11px;
+  border-radius: 10px;
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+
+.coupon-chip strong { color: var(--orange); }
+.coupon-chip:hover { background: var(--orange-soft); }
+
+.coupon-feedback {
+  margin-top: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+
+.coupon-feedback.ok { background: var(--green-bg); color: var(--green-dark); }
+.coupon-feedback.err { background: var(--red-bg); color: var(--red); }
+
+.chk-pay-methods {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 9px;
+}
+
+.chk-pay-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  cursor: pointer;
+  background: #FFFFFF;
+  transition: all 0.15s ease;
+}
+
+.chk-pay-card input { display: none; }
+.chk-pay-card:hover { border-color: var(--orange-border); }
+.chk-pay-card.active {
+  border-color: var(--orange);
+  background: var(--orange-tint);
+  box-shadow: 0 0 0 3px rgba(255, 82, 0, 0.08);
+}
+
+.chk-pay-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #EFF6FF;
+  color: #1D4ED8;
+  font-size: 0.72rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.chk-pay-icon.wallet { background: var(--orange-soft); color: var(--orange); font-size: 1.1rem; }
+.chk-pay-icon.card { background: #F3E8FF; color: #7C3AED; font-size: 1.05rem; }
+.chk-pay-icon.cash { background: var(--green-bg); color: var(--green-dark); font-size: 1.1rem; }
+
+.chk-pay-copy strong { display: block; font-size: 0.84rem; }
+.chk-pay-copy span { display: block; font-size: 0.72rem; color: var(--muted); }
+
+.chk-pay-detail {
+  margin-top: 12px;
+  padding: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.chk-pay-detail input {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 10px;
+  background: #FFFFFF;
+  font-size: 0.88rem;
+}
+
+.upi-quick-chips {
+  display: flex;
+  gap: 7px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
+.checkout-right {
+  position: sticky;
+  top: 0;
+}
+
+.chk-summary-card {
+  background: #FFFFFF;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+  box-shadow: var(--shadow-sm);
+}
+
+.chk-summary-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 10px;
+}
+
+.chk-kitchen-tag {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--orange);
+}
+
+.chk-items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 210px;
+  overflow-y: auto;
+}
+
+.chk-item-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--border);
+}
+
+.chk-item-row img {
+  width: 44px;
+  height: 44px;
+  border-radius: 9px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.chk-item-info { flex: 1; min-width: 0; }
+.chk-item-info strong { display: block; font-size: 0.84rem; }
+.chk-item-info span { font-size: 0.72rem; color: var(--muted); }
+
+.chk-guarantee {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  background: var(--green-bg);
+  color: var(--green-dark);
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 0.75rem;
+  margin-bottom: 12px;
+}
+
+@media (max-width: 860px) {
+  .checkout-layout { grid-template-columns: 1fr; padding: 14px; }
+  .chk-pickup-grid { grid-template-columns: 1fr; }
+  .chk-pay-methods { grid-template-columns: 1fr; }
+  .checkout-right { position: static; }
+}
+
+/* ==========================================================================
    Dashboards (Restaurant Partner & Admin Command Center)
    ========================================================================== */
 .dashboard-shell {

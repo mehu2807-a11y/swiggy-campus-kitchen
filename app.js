@@ -37,6 +37,8 @@
     adminTab: "orders",
     adminStoreFilter: "all",
     adminMessStoreId: state.stores[0]?.id || "iitgn-382355",
+    appliedCoupon: null,
+    selectedPayMethod: "UPI (GPay / PhonePe)",
     lastTicketId: null,
     sim: {
       portions: 60,
@@ -558,6 +560,18 @@
   /* ------------------------------------------------------------------------
      Cart Drawer & Checkout (Strictly Scoped to Active Store)
      ------------------------------------------------------------------------ */
+  const COUPONS = {
+    CAMPUS10: { code: "CAMPUS10", discount: 10, min: 59, label: "₹10 off orders ₹59+" },
+    FIRSTBITE: { code: "FIRSTBITE", discount: 15, min: 85, label: "₹15 off orders ₹85+" }
+  };
+
+  function getCouponDiscount(subtotal) {
+    if (!ui.appliedCoupon) return 0;
+    const rule = COUPONS[ui.appliedCoupon];
+    if (!rule || subtotal < rule.min) return 0;
+    return rule.discount;
+  }
+
   function updateCartQty(dishId, delta) {
     const store = getActiveStore();
     if (!store || !store.availableItemIds.includes(dishId)) {
@@ -573,6 +587,13 @@
     renderHeader();
     renderMenuGrid();
     renderCartDrawer();
+    if (!$("#checkoutModal").classList.contains("hidden")) {
+      if (getCartCount() === 0) {
+        closeCheckoutModal();
+      } else {
+        renderCheckoutModal();
+      }
+    }
     if (delta > 0 && next === 1) {
       showToast(`Added ${dish.name} (${store.shortName})`, "success");
     }
@@ -668,24 +689,181 @@
     footer.classList.remove("hidden");
     if (stickyCta) stickyCta.classList.remove("hidden");
 
-    const sel = $("#checkoutPickup");
-    sel.innerHTML = store.pickupPoints.map(p =>
-      `<option value="${esc(p.id)}" ${p.id === ui.selectedPickupId ? "selected" : ""}>${esc(p.name)}</option>`
-    ).join("");
-    if (session && session.role === "customer") {
-      if (!$("#checkoutName").value) $("#checkoutName").value = session.name || "";
-      if (!$("#checkoutPhone").value) $("#checkoutPhone").value = session.phone || "";
-      if (!$("#checkoutRoom").value) $("#checkoutRoom").value = session.room || "";
-    }
+    const discount = getCouponDiscount(subtotal);
+    const payable = Math.max(0, subtotal - discount);
 
     $("#cartBillSummary").innerHTML = `
       <div class="bill-row"><span>Campus Store</span><span><strong>${esc(store.shortName)} (${esc(ui.activePincode)})</strong></span></div>
       <div class="bill-row"><span>Item total</span><span>${fmtINR(subtotal)}</span></div>
       <div class="bill-row"><span>Shared campus drop (${esc(store.pickupWindow.split("–")[0].trim())})</span><span class="text-success"><strong>FREE</strong></span></div>
-      <div class="bill-row"><span>Est. savings vs full delivery</span><span class="text-success">−${fmtINR(saved)}</span></div>
-      <div class="bill-row total"><span>To Pay</span><span>${fmtINR(subtotal)}</span></div>
+      ${discount > 0 ? `<div class="bill-row"><span>Coupon (${esc(ui.appliedCoupon)})</span><span class="text-success">−${fmtINR(discount)}</span></div>` : ""}
+      <div class="bill-row"><span>Est. savings vs full delivery</span><span class="text-success">−${fmtINR(saved + discount)}</span></div>
+      <div class="bill-row total"><span>To Pay</span><span>${fmtINR(payable)}</span></div>
     `;
-    $("#placeOrderText").textContent = `Reserve My Side · ${fmtINR(subtotal)}`;
+    $("#proceedCheckoutText").textContent = `Proceed to Checkout · ${fmtINR(payable)}`;
+  }
+
+  /* ------------------------------------------------------------------------
+     Dedicated Student Checkout Window
+     ------------------------------------------------------------------------ */
+  function openCheckoutModal() {
+    const store = getActiveStore();
+    if (!store || getCartCount() === 0) {
+      showToast("Add a side to your cart first.", "info");
+      return;
+    }
+    closeCart();
+    $("#checkoutModal").classList.remove("hidden");
+    if (session && session.role === "customer") {
+      if (!$("#checkoutName").value) $("#checkoutName").value = session.name || "";
+      if (!$("#checkoutPhone").value) $("#checkoutPhone").value = session.phone || "";
+      if (!$("#checkoutRoom").value) $("#checkoutRoom").value = session.room || "";
+    }
+    renderCheckoutModal();
+  }
+
+  function closeCheckoutModal() {
+    $("#checkoutModal").classList.add("hidden");
+  }
+
+  function renderPayDetailBox() {
+    const box = $("#chkPayDetailBox");
+    if (!box) return;
+    const m = ui.selectedPayMethod;
+    if (m === "UPI (GPay / PhonePe)") {
+      box.innerHTML = `
+        <label for="upiIdInput" style="font-size:0.74rem;font-weight:700;color:var(--text-2);display:block;margin-bottom:4px;">UPI ID (Demo — optional)</label>
+        <input type="text" id="upiIdInput" placeholder="yourname@okaxis" />
+        <div class="upi-quick-chips">
+          <button type="button" class="chip" data-upi-app="GPay">GPay</button>
+          <button type="button" class="chip" data-upi-app="PhonePe">PhonePe</button>
+          <button type="button" class="chip" data-upi-app="Paytm">Paytm</button>
+        </div>
+      `;
+      $$("[data-upi-app]").forEach(btn => {
+        btn.onclick = () => {
+          $("#upiIdInput").value = `student@${btn.dataset.upiApp.toLowerCase()}`;
+          showToast(`Selected ${btn.dataset.upiApp} (demo)`, "info");
+        };
+      });
+    } else if (m === "Campus Wallet") {
+      box.innerHTML = `<div style="font-size:0.84rem;"><strong>Demo Campus Wallet Selected</strong><div class="muted" style="font-size:0.78rem;margin-top:3px;">Simulated balance: <strong>₹250</strong>. Instant zero-fee reversal if the dinner batch misses its minimum.</div></div>`;
+    } else if (m === "Card (Demo)") {
+      box.innerHTML = `
+        <div class="field-row">
+          <div class="field" style="margin-bottom:0;"><label>Card Number (Demo)</label><input type="text" placeholder="4111 •••• •••• 1111" maxlength="19" /></div>
+          <div class="field" style="margin-bottom:0;"><label>Expiry / CVV</label><input type="text" placeholder="12/28 · 123" maxlength="12" /></div>
+        </div>
+        <div class="muted" style="font-size:0.72rem;margin-top:6px;">Do not enter real card details — prototype demo only.</div>
+      `;
+    } else {
+      box.innerHTML = `<div style="font-size:0.84rem;"><strong>Pay at Pickup Desk</strong><div class="muted" style="font-size:0.78rem;margin-top:3px;">Reserve now with ₹0 upfront. Scan the desk QR or pay cash when collecting your <code>CK-XXXX</code> pass.</div></div>`;
+    }
+  }
+
+  function renderCheckoutModal() {
+    const store = getActiveStore();
+    if (!store) return;
+    const entries = Object.entries(cart).filter(([, q]) => q > 0);
+    const subtotal = getCartSubtotal();
+    const discount = getCouponDiscount(subtotal);
+    const payable = Math.max(0, subtotal - discount);
+    const totalFullMealValue = entries.reduce((sum, [id, q]) => {
+      const d = state.menuItems.find(m => m.id === id);
+      return sum + (d ? d.regularPrice * q : 0);
+    }, 0);
+    const saved = Math.max(0, totalFullMealValue - subtotal);
+
+    $("#chkHeaderStore").textContent = `${store.shortName.toUpperCase()} (${ui.activePincode})`;
+    $("#chkKitchenTag").textContent = store.kitchenName;
+    $("#chkPickupWindow").textContent = `Pickup ${store.pickupWindow}`;
+
+    // Pickup desk radio cards
+    const pGrid = $("#checkoutPickupCards");
+    pGrid.innerHTML = store.pickupPoints.map(p => `
+      <button type="button" class="chk-pickup-opt ${p.id === ui.selectedPickupId ? "active" : ""}" data-chk-pickup="${esc(p.id)}">
+        <strong>${esc(p.name)}</strong>
+        <span>${esc(p.window)}</span>
+      </button>
+    `).join("");
+    $$("[data-chk-pickup]").forEach(btn => {
+      btn.onclick = () => {
+        ui.selectedPickupId = btn.dataset.chkPickup;
+        renderHeader();
+        renderPickupPreview();
+        renderCheckoutModal();
+      };
+    });
+
+    // Coupon feedback status
+    const fb = $("#couponFeedback");
+    if (ui.appliedCoupon && COUPONS[ui.appliedCoupon]) {
+      const rule = COUPONS[ui.appliedCoupon];
+      if (subtotal >= rule.min) {
+        fb.className = "coupon-feedback ok";
+        fb.innerHTML = `✓ <strong>${esc(rule.code)}</strong> applied — saving ${fmtINR(rule.discount)}! <button type="button" id="removeCouponBtn" style="border:none;background:none;color:inherit;text-decoration:underline;cursor:pointer;font-weight:800;margin-left:6px;">Remove</button>`;
+        $("#removeCouponBtn").onclick = () => { ui.appliedCoupon = null; $("#couponInput").value = ""; renderCheckoutModal(); renderCartDrawer(); };
+      } else {
+        fb.className = "coupon-feedback err";
+        fb.textContent = `Add ${fmtINR(rule.min - subtotal)} more to unlock ${rule.code}.`;
+      }
+      fb.classList.remove("hidden");
+    } else {
+      fb.classList.add("hidden");
+    }
+
+    // Items list with inline steppers
+    $("#chkItemsList").innerHTML = entries.map(([id, qty]) => {
+      const d = state.menuItems.find(m => m.id === id);
+      if (!d) return "";
+      return `
+        <div class="chk-item-row">
+          <img src="${esc(d.image)}" alt="${esc(d.name)}" />
+          <div class="chk-item-info">
+            <strong>${esc(d.name)}</strong>
+            <span>${esc(d.portion)} · ${fmtINR(d.price)} ea</span>
+          </div>
+          <div class="qty-stepper" style="transform:scale(0.84);transform-origin:right;">
+            <button class="qty-btn" type="button" data-dec-dish="${esc(d.id)}">−</button>
+            <span class="qty-val">${qty}</span>
+            <button class="qty-btn" type="button" data-inc-dish="${esc(d.id)}">+</button>
+          </div>
+          <strong style="font-size:0.86rem;min-width:42px;text-align:right;">${fmtINR(d.price * qty)}</strong>
+        </div>
+      `;
+    }).join("");
+
+    const portionCount = entries.reduce((s, [, q]) => s + q, 0);
+    // Bill summary
+    $("#chkBillSummary").innerHTML = `
+      <div class="bill-row"><span>Item total (${portionCount} portion${portionCount === 1 ? "" : "s"})</span><span>${fmtINR(subtotal)}</span></div>
+      <div class="bill-row"><span>Shared campus drop</span><span class="text-success"><strong>FREE</strong></span></div>
+      <div class="bill-row"><span>Insulated packaging</span><span>Included</span></div>
+      ${discount > 0 ? `<div class="bill-row"><span>Coupon (${esc(ui.appliedCoupon)})</span><span class="text-success"><strong>−${fmtINR(discount)}</strong></span></div>` : ""}
+      <div class="bill-row"><span>Est. savings vs full meal</span><span class="text-success">−${fmtINR(saved + discount)}</span></div>
+      <div class="bill-row total"><span>Total Payable</span><span>${fmtINR(payable)}</span></div>
+    `;
+    $("#placeOrderText").textContent = `Place Demo Order · ${fmtINR(payable)}`;
+    renderPayDetailBox();
+  }
+
+  function applyCouponCode(rawCode) {
+    const code = String(rawCode || "").trim().toUpperCase();
+    const subtotal = getCartSubtotal();
+    const rule = COUPONS[code];
+    if (!rule) {
+      showToast(`Invalid coupon code "${code}". Try CAMPUS10 or FIRSTBITE.`, "error");
+      return;
+    }
+    if (subtotal < rule.min) {
+      showToast(`${code} needs a minimum cart of ${fmtINR(rule.min)}.`, "error");
+      return;
+    }
+    ui.appliedCoupon = code;
+    $("#couponInput").value = code;
+    showToast(`Applied ${code} — ${fmtINR(rule.discount)} off!`, "success");
+    renderCheckoutModal();
+    renderCartDrawer();
   }
 
   function placeOrder() {
@@ -701,10 +879,10 @@
       $("#checkoutPhone").focus();
       return;
     }
-    const pickupId = $("#checkoutPickup").value;
-    const pickup = store.pickupPoints.find(p => p.id === pickupId) || store.pickupPoints[0];
+    const pickup = getSelectedPickup() || store.pickupPoints[0];
     const room = ($("#checkoutRoom").value || "").trim() || "—";
-    const payMethod = ($('input[name="payMethod"]:checked')?.value) || "UPI (GPay / PhonePe)";
+    const note = ($("#checkoutNote").value || "").trim();
+    const payMethod = ui.selectedPayMethod || "UPI (GPay / PhonePe)";
 
     if (!store.batchCounts) store.batchCounts = {};
     const orderItems = entries.map(([id, qty]) => {
@@ -713,7 +891,9 @@
       return { id, name: d ? d.name : id, qty, price: d ? d.price : 0 };
     });
 
-    const total = orderItems.reduce((s, i) => s + i.qty * i.price, 0);
+    const subtotal = orderItems.reduce((s, i) => s + i.qty * i.price, 0);
+    const discount = getCouponDiscount(subtotal);
+    const total = Math.max(0, subtotal - discount);
     const code = generatePickupCode();
 
     const order = {
@@ -725,6 +905,9 @@
       pickupId: pickup.id,
       pickupName: pickup.name,
       room,
+      note,
+      couponCode: discount > 0 ? ui.appliedCoupon : null,
+      discount,
       items: orderItems,
       total,
       paymentMethod: payMethod,
@@ -738,13 +921,15 @@
     saveState();
 
     cart = {};
+    ui.appliedCoupon = null;
     saveCart();
     ui.selectedPickupId = pickup.id;
     ui.lastTicketId = code;
 
+    closeCheckoutModal();
     closeCart();
     renderAll();
-    showToast(`Reserved at ${store.shortName}! Code: ${code}`, "success");
+    showToast(`Order placed at ${store.shortName}! Code: ${code}`, "success");
     openTicketModal(code);
   }
 
@@ -861,6 +1046,7 @@
       ${trackerHtml}
       <div class="bill-summary" style="margin-top:12px;">
         ${order.items.map(i => `<div class="bill-row"><span>${i.qty}× ${esc(i.name)}</span><span>${fmtINR(i.qty * i.price)}</span></div>`).join("")}
+        ${order.discount > 0 ? `<div class="bill-row"><span>Coupon (${esc(order.couponCode || "PROMO")})</span><span class="text-success">−${fmtINR(order.discount)}</span></div>` : ""}
         <div class="bill-row total"><span>Total (${esc(order.paymentMethod)})</span><span>${fmtINR(order.total)}</span></div>
       </div>
       ${order.status === "Reserved" ? `<button class="btn-outline-danger btn-block btn-sm" type="button" id="cancelMyOrderBtn">Cancel Reservation (Before Cutoff)</button>` : ""}
@@ -2051,7 +2237,28 @@
     $("#mobileCartOpenBtn").onclick = openCart;
     $("#closeCartBtn").onclick = closeCart;
     $("#cartBackdrop").onclick = closeCart;
+    $("#proceedCheckoutBtn").onclick = openCheckoutModal;
+    $("#closeCheckoutModalBtn").onclick = closeCheckoutModal;
+    $("#backToCartBtn").onclick = () => { closeCheckoutModal(); openCart(); };
     $("#placeOrderBtn").onclick = placeOrder;
+
+    // Coupon apply & quick chips
+    $("#applyCouponBtn").onclick = () => applyCouponCode($("#couponInput").value);
+    $$(".coupon-chip").forEach(btn => {
+      btn.onclick = () => applyCouponCode(btn.dataset.coupon);
+    });
+
+    // Checkout Payment Method cards
+    $$("#chkPayMethods .chk-pay-card").forEach(lbl => {
+      lbl.onclick = () => {
+        $$("#chkPayMethods .chk-pay-card").forEach(x => x.classList.remove("active"));
+        lbl.classList.add("active");
+        const input = lbl.querySelector("input");
+        if (input) input.checked = true;
+        ui.selectedPayMethod = lbl.dataset.payVal || "UPI (GPay / PhonePe)";
+        renderPayDetailBox();
+      };
+    });
 
     $("#trackOrderNavBtn").onclick = () => openTicketModal();
     $("#heroTrackBtn").onclick = () => openTicketModal();
@@ -2114,7 +2321,7 @@
     $("#closeDishModalBtn").onclick = () => $("#dishModal").classList.add("hidden");
     $("#closeTicketModalBtn").onclick = () => $("#ticketModal").classList.add("hidden");
     $("#closePickupModalBtn").onclick = () => $("#pickupModal").classList.add("hidden");
-    ["authModal", "dishModal", "ticketModal", "pickupModal"].forEach(id => {
+    ["authModal", "dishModal", "ticketModal", "pickupModal", "checkoutModal"].forEach(id => {
       $(`#${id}`).onclick = e => { if (e.target.id === id) $(`#${id}`).classList.add("hidden"); };
     });
 
@@ -2165,6 +2372,7 @@
         $("#dishModal").classList.add("hidden");
         $("#ticketModal").classList.add("hidden");
         $("#pickupModal").classList.add("hidden");
+        $("#checkoutModal").classList.add("hidden");
       }
     });
   }
