@@ -221,7 +221,7 @@ TOTAL = 12
 # ==========================================================================
 s1 = prs.slides.add_slide(BLANK)
 set_bg(s1, CHARCOAL)
-add_scene_actors(s1, orb_pos=(21.5, -2.5), orb_d=17.5, orb_op=16, stripe_x=0.0, stripe_w=12.0, dot_pos=(1.3, 16.0),
+add_scene_actors(s1, orb_pos=(21.5, -2.5), orb_d=17.5, orb_op=16, stripe_x=0.0, stripe_w=12.0, dot_pos=(1.3, 16.75),
                  plate_spec=(19.8, 2.5, 12.6), dark=True)
 
 add_pill(s1, "#s1-eyebrow", 1.35, 1.3, 8.6, 0.8, "FOOD FOR THOUGHT 2.0  ·  SWIGGY CAMPUS KITCHEN", DARK_2, AMBER, size=9.2)
@@ -244,12 +244,12 @@ add_pic(s1, "#s1-chart", CHART_S1, 20.15, 12.45, w=11.4, alt="Bar chart showing 
 # Bottom takeaway strip
 add_pill(s1, "#s1-tag1", 1.35, 12.75, 5.2, 0.85, "Keep the mess.", WHITE, CHARCOAL, size=12)
 add_pill(s1, "#s1-tag2", 6.85, 12.75, 5.8, 0.85, "Upgrade the meal.", ORANGE, WHITE, size=12)
-add_text(s1, "#s1-meta", 1.35, 14.0, 16.4, 0.9,
+add_text(s1, "#s1-meta", 1.35, 13.85, 16.4, 0.72,
          "IIT Gandhinagar · Palaj (382355)  |  22 Dec 2026  |  Google Form survey (N = 53; 1 Yes+N/A on Q4)",
-         size=9.5, color=RGBColor(0x9C, 0xA3, 0xB5), line_spacing=1.2)
-gh_pill = add_pill(s1, "#s1-gh-pill", 1.35, 15.05, 12.2, 0.82, "GitHub: github.com/mehu2807-a11y/swiggy-campus-kitchen ↗", DARK_2, AMBER, size=9.2)
+         size=9.2, color=RGBColor(0x9C, 0xA3, 0xB5), line_spacing=1.15)
+gh_pill = add_pill(s1, "#s1-gh-pill", 1.35, 14.68, 16.8, 0.78, "Repo: https://github.com/mehu2807-a11y/swiggy-campus-kitchen  ↗", DARK_2, AMBER, size=8.4)
 gh_pill.click_action.hyperlink.address = "https://github.com/mehu2807-a11y/swiggy-campus-kitchen"
-xl_pill = add_pill(s1, "#s1-xl-pill", 13.8, 15.05, 4.1, 0.82, "Excel Data ↗", RGBColor(0x1E, 0x3A, 0x30), GREEN, size=9.2)
+xl_pill = add_pill(s1, "#s1-xl-pill", 1.35, 15.6, 16.8, 0.78, "Survey: .../swiggy-campus-kitchen/blob/main/IITGN_Survey_Results.xlsx  ↗", RGBColor(0x1E, 0x3A, 0x30), GREEN, size=8.0)
 xl_pill.click_action.hyperlink.address = "https://github.com/mehu2807-a11y/swiggy-campus-kitchen/blob/main/IITGN_Survey_Results.xlsx"
 
 add_footer(s1, 1, TOTAL, "Slide 1 of 5 (Core Pitch)  ·  Evidence: IIT Gandhinagar 7-day meal survey, N=53, 22 Dec 2026", dark=True)
