@@ -7,10 +7,10 @@
 (function () {
   "use strict";
 
-  const STORAGE_KEY = "swiggy_campus_kitchen_state_v2";
-  const SESSION_KEY = "swiggy_campus_kitchen_session_v2";
-  const CART_KEY = "swiggy_campus_kitchen_cart_v2";
-  const PIN_KEY = "swiggy_campus_kitchen_pincode_v2";
+  const STORAGE_KEY = "swiggy_campus_kitchen_state_v3";
+  const SESSION_KEY = "swiggy_campus_kitchen_session_v3";
+  const CART_KEY = "swiggy_campus_kitchen_cart_v3";
+  const PIN_KEY = "swiggy_campus_kitchen_pincode_v3";
 
   const STATUS_FLOW = ["Reserved", "Confirmed", "Preparing", "Ready", "Collected", "Cancelled"];
 
@@ -18,7 +18,7 @@
   let session = loadSession();
   let cart = loadCart();
 
-  const initialPin = localStorage.getItem(PIN_KEY) || state.settings.defaultPincode || "400076";
+  const initialPin = localStorage.getItem(PIN_KEY) || state.settings.defaultPincode || "382355";
   const initialStore = findStoreByPincode(initialPin);
 
   let ui = {
@@ -36,7 +36,7 @@
     restTab: "production",
     adminTab: "orders",
     adminStoreFilter: "all",
-    adminMessStoreId: state.stores[0]?.id || "iit-bombay",
+    adminMessStoreId: state.stores[0]?.id || "palaj-382355",
     lastTicketId: null,
     sim: {
       portions: 60,
@@ -1065,7 +1065,7 @@
         u.pass === pass
       );
       if (!found) return showAuthError("Invalid restaurant credentials. Check your email/mobile and password.");
-      saveSession({ role: "restaurant", name: found.name, email: found.email, kitchenId: found.kitchenId, storeId: found.storeId || "iit-bombay" });
+      saveSession({ role: "restaurant", name: found.name, email: found.email, kitchenId: found.kitchenId, storeId: found.storeId || "palaj-382355" });
       closeAuthModal();
       showToast(`Partner portal unlocked for ${found.name}`, "success");
       setView("restaurant");
@@ -1921,7 +1921,7 @@
       `;
       $("#adminSettingsForm").onsubmit = e => {
         e.preventDefault();
-        state.settings.defaultPincode = $("#setDefaultPin").value.trim().replace(/\D/g, "") || "400076";
+        state.settings.defaultPincode = $("#setDefaultPin").value.trim().replace(/\D/g, "") || "382355";
         state.settings.cutoffTimeLabel = $("#setCutoff").value.trim();
         saveState();
         showToast("Global defaults saved!", "success");

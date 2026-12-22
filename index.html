@@ -47,8 +47,8 @@
       <button class="location-pill pincode-pill" id="locationPill" type="button" title="Enter pincode to map your college store">
         <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
         <div class="location-copy">
-          <span class="location-label" id="selectedPincodeLabel">PIN 400076 · CAMPUS</span>
-          <span class="location-value" id="selectedPickupName">IIT Bombay · Powai</span>
+          <span class="location-label" id="selectedPincodeLabel">PIN 382355 · STORE</span>
+          <span class="location-value" id="selectedPickupName">Demo Campus Store · Palaj</span>
         </div>
         <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="6 9 12 15 18 9"/></svg>
       </button>
@@ -86,13 +86,13 @@
         <span class="pin-status-dot" id="pinStatusDot"></span>
         <div class="pin-bar-copy">
           <span class="pin-bar-label" id="pinStoreStatus">ACTIVE COLLEGE STORE</span>
-          <strong id="pinStoreTitle">IIT Bombay · Powai (400076)</strong>
-          <span class="pin-bar-meta" id="pinStoreMeta">· 6 sides available · Partner: SpiceCraft Kitchen</span>
+          <strong id="pinStoreTitle">Demo Campus Store · Palaj (382355)</strong>
+          <span class="pin-bar-meta" id="pinStoreMeta">· 6 items available · Partner: SpiceCraft Kitchen</span>
         </div>
       </div>
       <form class="pincode-inline-form" id="topPincodeForm" autocomplete="off">
         <label for="topPincodeInput" class="sr-only">Enter 6-digit college pincode</label>
-        <input type="text" id="topPincodeInput" inputmode="numeric" maxlength="6" placeholder="Enter 6-digit pincode" value="400076" />
+        <input type="text" id="topPincodeInput" inputmode="numeric" maxlength="6" placeholder="Enter 6-digit pincode" value="382355" />
         <button class="btn-pin-check" type="submit">Map Store</button>
         <button class="btn-pin-change" type="button" id="openCampusFinderBtn">Change Campus</button>
       </form>
@@ -659,9 +659,8 @@
         </div>
         <button class="btn-primary btn-block" type="submit" id="restSubmitBtn">Sign In to Partner Portal</button>
         <div class="demo-creds-box">
-          <strong>Demo Kitchens:</strong><br />
-          IIT Bombay (<code>400076</code>): <code>kitchen@spicecraft.in</code> / <code>kitchen123</code><br />
-          IIT Delhi (<code>110016</code>): <code>kitchen@northblock.in</code> / <code>delhi123</code>
+          <strong>Demo Kitchen (<code>382355</code>):</strong><br />
+          <code>kitchen@spicecraft.in</code> / <code>kitchen123</code>
         </div>
       </form>
 
@@ -712,12 +711,12 @@
         <div class="field-row">
           <div class="field">
             <label for="modalAddressInput">Hostel / Campus Address (optional)</label>
-            <input type="text" id="modalAddressInput" placeholder="e.g. Hostel 5, Powai" />
+            <input type="text" id="modalAddressInput" placeholder="e.g. Hostel Gate 1, Palaj" />
           </div>
           <div class="field">
             <label for="modalPincodeInput">6-Digit Pincode *</label>
             <div style="display:flex;gap:8px;">
-              <input type="text" id="modalPincodeInput" inputmode="numeric" maxlength="6" placeholder="400076" required />
+              <input type="text" id="modalPincodeInput" inputmode="numeric" maxlength="6" placeholder="382355" required />
               <button class="btn-primary btn-sm" type="submit">Map</button>
             </div>
           </div>
@@ -730,7 +729,7 @@
       <div id="campusStoresList" class="pickup-option-stack" style="margin-bottom:16px;"></div>
 
       <div id="modalPickupSection">
-        <div class="pickup-modal-subhead">PICKUP DESK FOR <span id="modalPickupStoreName">IIT BOMBAY</span></div>
+        <div class="pickup-modal-subhead">PICKUP DESK FOR <span id="modalPickupStoreName">PALAJ CAMPUS</span></div>
         <div id="pickupOptionsList" class="pickup-option-stack"></div>
       </div>
     </div>
