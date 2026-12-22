@@ -44,6 +44,7 @@ CHART_S6 = r"d:\Swiggy\charts\chart_s6_spend_cf.png"
 CHART_S7 = r"d:\Swiggy\charts\chart_s7_intent_barriers.png"
 CHART_GS = r"d:\Swiggy\charts\chart_guesstimate_iitgn.png"
 WEB_SHOT = r"d:\Swiggy\assets\web-storefront.png"
+WEB_MENU = r"d:\Swiggy\assets\web-menu-crop.png"
 
 # Create Widescreen 16:9 presentation (33.87 × 19.05 cm)
 prs = Presentation()
@@ -213,7 +214,7 @@ def add_scene_actors(slide, orb_pos, orb_d, orb_op, stripe_x, stripe_w, dot_pos,
         x, y, w = plate_spec
         add_pic(slide, "!!actor-plate", HERO_IMG, x, y, w=w, alt="Upgraded hostel mess thali with Paneer Butter Masala")
 
-TOTAL = 10
+TOTAL = 12
 
 # ==========================================================================
 # SLIDE 1 — Campus Insight (Hero + Title + 45/53 + A+B+C Chart)
@@ -546,7 +547,38 @@ add_footer(sw, 7, TOTAL, "Live Website Showcase  ·  Built in HTML, CSS & JS  ·
 add_notes(sw, "Showcase the real deployed website for IIT Gandhinagar (382355). Demo the live pincode bar, Checkout Window (11 AM - 3 PM) with Admin lock toggle, dedicated 2-column Student Checkout with CAMPUS10 coupon, and QR pickup pass with duplicate-scan rejection.")
 
 # ==========================================================================
-# SLIDE 8 — Data Appendix: Actual Spend & Counterfactual Displacement (N=53)
+# SLIDE 8 — Live Website: Menu Grid & 3 Role Portals
+# ==========================================================================
+sm = prs.slides.add_slide(BLANK)
+set_bg(sm, WARM_BG)
+add_morph_transition(sm, "med")
+add_scene_actors(sm, orb_pos=(26.0, 11.0), orb_d=14.0, orb_op=10, stripe_x=0.0, stripe_w=33.87, dot_pos=(1.5, 2.0),
+                 plate_spec=(36.0, 10.7, 10.8))
+
+add_pill(sm, "#s8m-kicker", 1.35, 1.0, 7.2, 0.7, "LIVE WEBSITE  ·  MENU & 3-PORTAL SYSTEM", SOFT_OR, ORANGE, size=8.6)
+add_text(sm, "#s8m-title", 1.35, 1.82, 22.0, 1.15, "Built for students, kitchens & campus ops.", size=28, color=CHARCOAL, bold=True)
+add_pill(sm, "#s8m-url", 23.6, 1.85, 8.95, 0.85, "mehu2807-a11y.github.io/swiggy-campus-kitchen", CHARCOAL, WHITE, size=8.0)
+
+add_rect(sm, "#s8m-fr", 1.35, 3.25, 31.2, 9.65, fill_color=WHITE, border_color=BORDER, rounded=True)
+add_pic(sm, "#s8m-img", WEB_MENU, 1.65, 3.45, w=30.6, h=9.25, alt="Live Swiggy Campus Kitchen menu grid and filter chips")
+
+p_cards = [
+    ("01 · STUDENT PORTAL", "Checkout & QR Pass", "2-column checkout (CAMPUS10, UPI/Wallet) → instant CK-XXXX QR pass & 5-step tracker.", WHITE, ORANGE, CHARCOAL),
+    ("02 · RESTAURANT PORTAL", "Production & QR Scan", "Exact kg batch sheets, 30/60/100 quotes & live pickup duplicate-scan rejection.", WHITE, GREEN, CHARCOAL),
+    ("03 · ADMIN CONSOLE", "Pincode & Ops Control", "Stores matrix, open/close Checkout Window toggle, CSV export & 60→61 simulator.", CHARCOAL, AMBER, WHITE),
+]
+for i, (pk, ph, pb, bgc, kc, tc) in enumerate(p_cards):
+    px = 1.35 + i * 10.6
+    add_rect(sm, f"#s8m-p-{i}", px, 13.35, 10.0, 3.9, fill_color=bgc, border_color=(CHARCOAL if i == 2 else BORDER), rounded=True)
+    add_text(sm, f"#s8m-pk-{i}", px + 0.4, 13.68, 9.2, 0.5, pk, size=8.6, color=kc, bold=True)
+    add_text(sm, f"#s8m-ph-{i}", px + 0.4, 14.25, 9.2, 0.72, ph, size=14.5, color=tc, bold=True)
+    add_text(sm, f"#s8m-pb-{i}", px + 0.4, 15.05, 9.2, 1.85, pb, size=10.2, color=(RGBColor(0xCB, 0xD0, 0xDE) if i == 2 else SLATE), line_spacing=1.28)
+
+add_footer(sm, 8, TOTAL, "Live Website Showcase (2 of 2)  ·  https://mehu2807-a11y.github.io/swiggy-campus-kitchen/")
+add_notes(sm, "Walk judges through the actual working storefront menu, Quick Reorder bar, and all 3 role portals built on the same live URL.")
+
+# ==========================================================================
+# SLIDE 9 — Data Appendix: Actual Spend & Counterfactual Displacement (N=53)
 # ==========================================================================
 s6 = prs.slides.add_slide(BLANK)
 set_bg(s6, WHITE)
@@ -573,7 +605,7 @@ for i, (kl, kv, ks) in enumerate(kpis6):
 add_rect(s6, "#s6-ch-bg", 1.35, 6.55, 31.2, 10.65, fill_color=WHITE, border_color=BORDER, rounded=True)
 add_pic(s6, "#s6-ch", CHART_S6, 1.75, 6.85, w=30.4, alt="Spend distribution histogram and counterfactual displacement chart")
 
-add_footer(s6, 8, TOTAL, "Appendix Slide 8  ·  Raw strings cleaned in survey_clean.csv (e.g. '150-200' → ₹175 midpoint; '200-250' → ₹225; 'Not applicable' → blank).")
+add_footer(s6, 9, TOTAL, "Appendix Slide 9  ·  Raw strings cleaned in survey_clean.csv (e.g. '150-200' → ₹175 midpoint; '200-250' → ₹225; 'Not applicable' → blank).")
 add_notes(s6, "All messy Google Form strings were parsed honestly into survey_clean.csv. Range answers like '150-200' use midpoint ₹175. Median spend is ₹82.5 across 50 valid buyers. 79.2% of counterfactual answers are incremental to Swiggy (mess food, canteen, skipped/snacks), while 20.8% (11/53) represent potential Swiggy/Zomato displacement.")
 
 # ==========================================================================
@@ -603,7 +635,7 @@ for i, (ah, am, ad) in enumerate(acts):
     add_text(s7, f"#s7-am-{i}", ax + 0.4, 15.05, 9.1, 0.65, am, size=12.5, color=(WHITE if i == 0 else CHARCOAL), bold=True)
     add_text(s7, f"#s7-ad-{i}", ax + 0.4, 15.75, 9.1, 1.4, ad, size=10.5, color=(RGBColor(0xD3, 0xD7, 0xE2) if i == 0 else SLATE), line_spacing=1.24)
 
-add_footer(s7, 9, TOTAL, "Appendix Slide 9  ·  17 (cutoff) + 15 (pickup walk/timing) = 32 of 53 responses (60.4%) — both directly solvable before scaling.")
+add_footer(s7, 10, TOTAL, "Appendix Slide 10  ·  17 (cutoff) + 15 (pickup walk/timing) = 32 of 53 responses (60.4%) — both directly solvable before scaling.")
 add_notes(s7, "Top-2 box pre-book intent (score 4-5) is 34.0% (18/53; mean 2.64/5). Crucially, the top two objections — 3 PM cutoff (32%) and walking to pickup at 8 PM (28%) — represent 60% of all barriers and are operational fixes we can test directly in the pilot.")
 
 # ==========================================================================
@@ -652,8 +684,40 @@ for i, ftxt in enumerate(feats):
 add_pill(s8, "#s8-note-pill", 18.5, 13.7, 13.55, 1.0, "Open in PowerPoint 365 / Keynote for Morph motion!", SOFT_OR, ORANGE, size=10.2)
 add_text(s8, "#s8-dl", 18.5, 14.95, 13.5, 1.1, "Companion files in d:\\Swiggy:\nsurvey_clean.csv  ·  survey_stats.json  ·  charts/*.png", size=9.8, color=MUTED, align=PP_ALIGN.CENTER)
 
-add_footer(s8, 10, TOTAL, "Appendix Slide 10  ·  Food for Thought 2.0 working deck · Slides 1–5 core + IITGN Guesstimate + Live Website.", dark=True)
+add_footer(s8, 11, TOTAL, "Appendix Slide 11  ·  Food for Thought 2.0 working deck · Slides 1–5 core + IITGN Guesstimate + Live Website.", dark=True)
 add_notes(s8, "Explain data cleaning honesty and point judges to the live IIT Gandhinagar (382355) Campus Kitchen prototype. Highlight the WTP anomaly split (₹72 among likely buyers vs ₹170 among unlikely buyers) — judges respect critical analysis over inflated numbers. Note: open in PowerPoint 365 / PowerPoint Online / Keynote / WPS to enjoy the Morph transitions.")
+
+# ==========================================================================
+# SLIDE 12 — Closing: Try Swiggy Campus Kitchen Live (Clickable Links!)
+# ==========================================================================
+sc = prs.slides.add_slide(BLANK)
+set_bg(sc, CHARCOAL)
+add_morph_transition(sc, "med")
+add_scene_actors(sc, orb_pos=(20.0, -2.0), orb_d=19.0, orb_op=18, stripe_x=0.0, stripe_w=33.87, dot_pos=(2.0, 15.8),
+                 plate_spec=(36.0, 10.7, 10.8), dark=True)
+
+add_pill(sc, "#s12-kick", 11.4, 2.0, 11.0, 0.8, "FOOD FOR THOUGHT 2.0  ·  IIT GANDHINAGAR (382355)", DARK_2, AMBER, size=9.2)
+add_text(sc, "#s12-title", 2.0, 3.3, 29.87, 3.5, "Keep the mess.\nUpgrade the meal.", size=44, color=WHITE, bold=True, align=PP_ALIGN.CENTER, line_spacing=1.12)
+add_text(sc, "#s12-sub", 3.5, 7.65, 26.87, 1.0, "Try the live ordering, Checkout Window & pickup platform right now.", size=17, color=RGBColor(0xD3, 0xD7, 0xE2), align=PP_ALIGN.CENTER)
+
+links_data = [
+    ("LIVE STOREFRONT & PORTALS", "Open Campus Kitchen ↗", "https://mehu2807-a11y.github.io/swiggy-campus-kitchen/", ORANGE, WHITE),
+    ("ANIMATED HTML PITCH DECK", "Open Interactive Deck ↗", "https://mehu2807-a11y.github.io/swiggy-campus-kitchen/deck.html", DARK_2, AMBER),
+    ("SOURCE CODE & SURVEY CSV", "GitHub Repository ↗", "https://github.com/mehu2807-a11y/swiggy-campus-kitchen", DARK_2, GREEN),
+]
+for i, (lk, lh, lurl, bgc, kc) in enumerate(links_data):
+    lx = 1.6 + i * 10.35
+    card = add_rect(sc, f"#s12-l-{i}", lx, 9.3, 9.85, 4.15, fill_color=bgc, border_color=(ORANGE if i == 0 else RGBColor(0x3B, 0x43, 0x5A)), rounded=True)
+    card.click_action.hyperlink.address = lurl
+    add_text(sc, f"#s12-lk-{i}", lx + 0.45, 9.75, 8.95, 0.55, lk, size=8.6, color=(SOFT_OR if i == 0 else kc), bold=True)
+    htb = add_text(sc, f"#s12-lh-{i}", lx + 0.45, 10.4, 8.95, 0.85, lh, size=16.5, color=WHITE, bold=True)
+    htb.click_action.hyperlink.address = lurl
+    tb = add_text(sc, f"#s12-lu-{i}", lx + 0.45, 11.45, 8.95, 1.55, lurl, size=9.6, color=(WHITE if i == 0 else RGBColor(0xE2, 0xE6, 0xF2)), bold=True)
+    tb.click_action.hyperlink.address = lurl
+
+add_pill(sc, "#s12-info", 3.4, 14.55, 27.0, 1.15, "Demo PIN: 382355  ·  Coupons: CAMPUS10 / FIRSTBITE  ·  Kitchen: kitchen@spicecraft.in / kitchen123  ·  Admin: authorised access", DARK_2, WHITE, size=9.8)
+add_footer(sc, 12, TOTAL, "Thank you  ·  Swiggy Campus Kitchen  ·  https://mehu2807-a11y.github.io/swiggy-campus-kitchen/", dark=True)
+add_notes(sc, "Leave this slide up during Q&A with all 3 clickable links ready for judges. Mention PIN 382355 for IIT Gandhinagar and coupon CAMPUS10 in the Student Checkout Window.")
 
 OUT_PPTX = r"d:\Swiggy\Swiggy_Campus_Kitchen_Pitch.pptx"
 prs.save(OUT_PPTX)
